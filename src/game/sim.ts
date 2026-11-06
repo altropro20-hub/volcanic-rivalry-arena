@@ -28,7 +28,7 @@ export interface Fighter {
 
 export interface Projectile {
   owner: 0 | 1; def: ProjectileDef; atk: AttackDef;
-  x: number; y: number; vx: number; age: number; dead: boolean;
+  x: number; y: number; vx: number; age: number; dead: boolean; spent?: boolean;
 }
 
 export interface Effect { kind: "spark" | "block" | "ring" | "dust"; x: number; y: number; t: number; life: number; color: string; size: number }
@@ -248,10 +248,9 @@ function updateProjectiles(m: Match, dt: number) {
     const pb = { x0: p.x - p.def.w / 2, x1: p.x + p.def.w / 2, y0: p.y, y1: p.y + p.def.h };
     // Pillars telegraph briefly before becoming active
     const active = p.def.kind !== "pillar" || p.age > 0.12;
-    if (active && overlap(pb, hurtbox(target))) {
-      applyHit(m, m.fighters[p.owner], target, p.atk, p.def.kind === "pillar" ? p.x - Math.sign(target.facing) * 10 : p.x - p.vx * 0.05, (pb.y0 + Math.min(pb.y1, target.y + 120)) / 2);
-      if (p.def.kind !== "pillar") p.dead = true; else p.atk = { ...p.atk, damage: 0, chip: 0, hitstun: 0.01, knockback: 0, launch: undefined };
-      if (p.def.kind === "pillar") p.dead = p.age > p.def.life;
+    if (active && !p.spent && overlap(pb, hurtbox(target))) {
+      applyHit(m, m.fighters[p.owner], target, p.atk, p.def.kind === "pillar" ? target.x - target.facing * 10 : p.x - p.vx * 0.05, (pb.y0 + Math.min(pb.y1, target.y + 120)) / 2);
+      if (p.def.kind === "pillar") p.spent = true; else p.dead = true;
     }
   }
   // Opposing projectiles cancel
