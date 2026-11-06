@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Game architecture
+- Gameplay lives in src/game: data.ts (fighter/biome registry), sim.ts (pure rules), ai.ts, render.ts (canvas), engine.ts (rAF loop). React only mounts the engine and menus, so per-frame state never triggers rerenders.
