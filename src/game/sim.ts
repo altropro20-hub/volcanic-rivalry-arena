@@ -249,7 +249,7 @@ function updateProjectiles(m: Match, dt: number) {
     // Pillars telegraph briefly before becoming active
     const active = p.def.kind !== "pillar" || p.age > 0.12;
     if (active && !p.spent && overlap(pb, hurtbox(target))) {
-      applyHit(m, m.fighters[p.owner], target, p.atk, p.def.kind === "pillar" ? target.x - target.facing * 10 : p.x - p.vx * 0.05, (pb.y0 + Math.min(pb.y1, target.y + 120)) / 2);
+      applyHit(m, m.fighters[p.owner], target, p.atk, p.def.kind === "pillar" ? m.fighters[p.owner].x : p.x - p.vx * 0.05, (pb.y0 + Math.min(pb.y1, target.y + 120)) / 2);
       if (p.def.kind === "pillar") p.spent = true; else p.dead = true;
     }
   }
