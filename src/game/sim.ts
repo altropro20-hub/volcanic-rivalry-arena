@@ -71,8 +71,8 @@ function resetRound(m: Match) {
   const [a, b] = m.fighters;
   const keep = [a.meter, b.meter];
   m.fighters = [makeFighter(a.def.id, 0), makeFighter(b.def.id, 1)];
-  m.fighters[0].meter = keep[0];
-  m.fighters[1].meter = keep[1];
+  m.fighters[0].meter = keep[0]!;
+  m.fighters[1].meter = keep[1]!;
   m.projectiles = [];
   m.timer = ROUND_TIME;
   m.phase = "intro";
@@ -150,7 +150,7 @@ function startAttack(m: Match, f: Fighter, kind: AttackKind) {
 
 function updateFighter(m: Match, i: 0 | 1, c: Controls, dt: number) {
   const f = m.fighters[i];
-  const o = m.fighters[1 - i];
+  const o = m.fighters[i === 0 ? 1 : 0];
   f.t += dt;
   f.flash = Math.max(0, f.flash - dt * 6);
   if (f.hpTrail > f.hp) f.hpTrail = Math.max(f.hp, f.hpTrail - 40 * dt);
@@ -244,7 +244,7 @@ function updateProjectiles(m: Match, dt: number) {
     p.x += p.vx * dt;
     if (p.age > p.def.life || p.x < -100 || p.x > WORLD_W + 100) p.dead = true;
     if (p.dead) continue;
-    const target = m.fighters[1 - p.owner];
+    const target = m.fighters[p.owner === 0 ? 1 : 0];
     const pb = { x0: p.x - p.def.w / 2, x1: p.x + p.def.w / 2, y0: p.y, y1: p.y + p.def.h };
     // Pillars telegraph briefly before becoming active
     const active = p.def.kind !== "pillar" || p.age > 0.12;
@@ -311,7 +311,7 @@ export function stepMatch(m: Match, rawDt: number, ctrls: [Controls, Controls]) 
     }
   } else if (m.phase === "ko") {
     if (m.phaseT > 1.1) m.slowmo = 1;
-    const w = (m as Match & { roundWinner?: number }).roundWinner ?? -1;
+    const w = ((m as Match & { roundWinner?: number }).roundWinner ?? -1) as 0 | 1 | -1;
     if (m.phaseT > 1.5) {
       m.banner = w === -1 ? "DRAW" : `${m.fighters[w].def.name} WINS`;
       if (w !== -1 && m.fighters[w].state !== "attack" && m.fighters[w].hp > 0 && m.fighters[w].state !== "win") {

@@ -91,7 +91,7 @@ function App() {
               );
             })}
           </div>
-          <p className="text-sm text-muted-foreground">Arena: {BIOMES[0].name} · Coming soon: {BIOMES.filter((b) => !b.available).map((b) => b.name).join(", ")}</p>
+          <p className="text-sm text-muted-foreground">Arena: {BIOMES[0]!.name} · Coming soon: {BIOMES.filter((b) => !b.available).map((b) => b.name).join(", ")}</p>
           <div className="flex gap-3">
             <button className="menu-btn" onClick={() => go("home")}>Back</button>
             <button className="menu-btn primary" onClick={() => go("game")}>Fight!</button>

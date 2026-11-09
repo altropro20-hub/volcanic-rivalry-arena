@@ -369,7 +369,8 @@ export class Renderer {
 
   private pose(f: Fighter, t: number) {
     const D = -Math.PI / 2;
-    const P = { hip: 76, lean: 0.08, armF: [-0.5, 1.0], armB: [-0.8, 0.7], legF: [D + 0.3, D + 0.1], legB: [D - 0.3, D - 0.4] };
+    type Pair = [number, number];
+    const P: { hip: number; lean: number; armF: Pair; armB: Pair; legF: Pair; legB: Pair } = { hip: 76, lean: 0.08, armF: [-0.5, 1.0], armB: [-0.8, 0.7], legF: [D + 0.3, D + 0.1], legB: [D - 0.3, D - 0.4] };
     const bob = Math.sin(t * 5 + f.side) * 2;
     switch (f.state) {
       case "idle": P.hip += bob; P.armF[1] += bob * 0.03; break;
@@ -439,7 +440,7 @@ export class Renderer {
       for (let k = 0; k < ROUNDS_TO_WIN; k++) {
         const px = left ? x0 + bw - 10 * u - k * 20 * u : x0 + 10 * u + k * 20 * u;
         c.beginPath(); c.arc(px, top + bh + 16 * u, 6 * u, 0, Math.PI * 2);
-        c.fillStyle = k < m.wins[i] ? "#ffcf5a" : "#2a1a14"; c.fill();
+        c.fillStyle = k < m.wins[i]! ? "#ffcf5a" : "#2a1a14"; c.fill();
         c.strokeStyle = "#c98a3a"; c.lineWidth = 1.5; c.stroke();
       }
       // meter

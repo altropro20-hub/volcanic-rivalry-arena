@@ -21,7 +21,7 @@ export class CpuBrain {
   think(m: Match, i: 0 | 1, dt: number): Controls {
     if (m.phase !== "fight") return NO_INPUT;
     const cfg = LEVELS[this.level];
-    const f = m.fighters[i], o = m.fighters[1 - i];
+    const f = m.fighters[i], o = m.fighters[i === 0 ? 1 : 0];
     const dist = Math.abs(o.x - f.x);
     const toR = o.x > f.x;
     this.hold -= dt;
