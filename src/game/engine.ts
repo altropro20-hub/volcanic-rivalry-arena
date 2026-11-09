@@ -27,7 +27,10 @@ export class GameEngine {
   private ended = false;
   private ro: ResizeObserver;
 
-  constructor(private canvas: HTMLCanvasElement, private opts: EngineOptions) {
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private opts: EngineOptions,
+  ) {
     this.match = createMatch(opts.p1, opts.p2);
     this.input = new InputManager(opts.onPauseToggle);
     this.renderer = new Renderer(canvas);
