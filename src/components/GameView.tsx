@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { Difficulty } from "@/game/ai";
 import type { Sfx } from "@/game/audio";
-import type { FighterId } from "@/game/data";
+import type { BiomeId, FighterId } from "@/game/data";
 import { GameEngine } from "@/game/engine";
 import type { Action } from "@/game/input";
 
 interface Props {
   p1: FighterId;
   p2: FighterId;
+  biome: BiomeId;
   difficulty: Difficulty;
   sfx: Sfx;
   touch: boolean;
@@ -15,7 +16,7 @@ interface Props {
   onHome: () => void;
 }
 
-export function GameView({ p1, p2, difficulty, sfx, touch, onSelect, onHome }: Props) {
+export function GameView({ p1, p2, biome, difficulty, sfx, touch, onSelect, onHome }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
   const [paused, setPaused] = useState(false);
@@ -25,6 +26,7 @@ export function GameView({ p1, p2, difficulty, sfx, touch, onSelect, onHome }: P
     const eng = new GameEngine(canvasRef.current!, {
       p1,
       p2,
+      biome,
       difficulty,
       sfx,
       touch,
@@ -34,7 +36,7 @@ export function GameView({ p1, p2, difficulty, sfx, touch, onSelect, onHome }: P
     engineRef.current = eng;
     eng.start();
     return () => eng.destroy();
-  }, [p1, p2, difficulty, sfx, touch]);
+  }, [p1, p2, biome, difficulty, sfx, touch]);
 
   useEffect(() => {
     engineRef.current?.setPaused(paused || result !== null);

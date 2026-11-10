@@ -214,13 +214,14 @@ export const FIGHTERS: Record<FighterId, FighterDef> = {
 export interface BiomeDef {
   id: BiomeId;
   name: string;
+  description: string;
   available: boolean;
 }
 
-// Future: home-biome advantage (e.g. +meter gain) is keyed off FighterDef.homeBiome.
+// Arenas are cosmetic only for now. Future: home-biome advantage keyed off FighterDef.homeBiome.
 export const BIOMES: BiomeDef[] = [
-  { id: "volcanic", name: "Volcanic Kingdom", available: true },
-  { id: "frozen", name: "Frozen Wasteland", available: false },
-  { id: "jungle", name: "Mystic Jungle", available: false },
-  { id: "cyber", name: "Cyber City", available: false },
+  { id: "volcanic", name: "Volcanic Kingdom", description: "A magma throne ringed by lava falls and burning braziers.", available: true },
+  { id: "frozen", name: "Frozen Wasteland", description: "A glacier fortress under shimmering aurora and drifting snow.", available: true },
+  { id: "jungle", name: "Mystic Jungle", description: "An overgrown temple of giant trees, vines, mist and fireflies.", available: true },
+  { id: "cyber", name: "Cyber City", description: "A neon skyline of holograms and pulsing light rails.", available: true },
 ];

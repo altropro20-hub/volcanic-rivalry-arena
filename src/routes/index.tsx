@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { GameView } from "@/components/GameView";
 import type { Difficulty } from "@/game/ai";
 import { Sfx } from "@/game/audio";
-import { BIOMES, FIGHTERS, type FighterId } from "@/game/data";
+import { BIOMES, FIGHTERS, type BiomeId, type FighterId } from "@/game/data";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -12,13 +12,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Play REALM CLASH in your browser: Kito the Storm Warrior vs Raku the Ember King in the Volcanic Kingdom.",
+          "Play REALM CLASH in your browser: Kito the Storm Warrior vs Raku the Ember King across four selectable arenas.",
       },
       { property: "og:title", content: "REALM CLASH — 2.5D Fantasy Fighter" },
       {
         property: "og:description",
         content:
-          "A browser fighting game for desktop and mobile. Lightning vs fire, best of three.",
+          "A browser fighting game for desktop and mobile. Lightning vs fire across four arenas, best of three.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -38,6 +38,7 @@ const sfx = new Sfx();
 function App() {
   const [screen, setScreen] = useState<Screen>("home");
   const [pick, setPick] = useState<FighterId>("kito");
+  const [arena, setArena] = useState<BiomeId>("volcanic");
   const [settings, setSettings] = useState<Settings>({
     sound: true,
     difficulty: "normal",
@@ -70,6 +71,7 @@ function App() {
       <GameView
         p1={pick}
         p2={pick === "kito" ? "raku" : "kito"}
+        biome={arena}
         difficulty={settings.difficulty}
         sfx={sfx}
         touch={touch}
@@ -82,7 +84,7 @@ function App() {
     <main className="menu-bg min-h-screen flex flex-col items-center justify-center gap-6 p-6 text-center">
       {screen === "home" && (
         <>
-          <p className="eyebrow">Volcanic Kingdom</p>
+          <p className="eyebrow">Four Realms · One Champion</p>
           <h1 className="title-xl">REALM CLASH</h1>
           <div className="flex flex-col gap-3 w-64">
             <button className="menu-btn primary" onClick={() => go("select")}>
@@ -192,12 +194,20 @@ function App() {
               );
             })}
           </div>
-          <p className="text-sm text-muted-foreground">
-            Arena: {BIOMES[0]!.name} · Coming soon:{" "}
-            {BIOMES.filter((b) => !b.available)
-              .map((b) => b.name)
-              .join(", ")}
-          </p>
+          <h2 className="title-lg">Choose Your Arena</h2>
+          <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 max-w-5xl w-full">
+            {BIOMES.filter((b) => b.available).map((b) => (
+              <button
+                key={b.id}
+                className={`arena-card ${b.id} ${arena === b.id ? "selected" : ""}`}
+                onClick={() => setArena(b.id)}
+                aria-pressed={arena === b.id}
+              >
+                <span className="font-bold tracking-wide">{b.name}</span>
+                <span className="text-xs text-muted-foreground">{b.description}</span>
+              </button>
+            ))}
+          </div>
           <div className="flex gap-3">
             <button className="menu-btn" onClick={() => go("home")}>
               Back

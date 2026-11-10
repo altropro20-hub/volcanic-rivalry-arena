@@ -1,5 +1,6 @@
-// Canvas 2D renderer for the Volcanic Kingdom arena, fighters, effects and HUD.
-import { ULT_COST } from "./data";
+// Canvas 2D renderer for arenas (volcanic inline, others in arenas.ts), fighters, effects and HUD.
+import { drawArenaBg, drawArenaFx } from "./arenas";
+import { ULT_COST, type BiomeId } from "./data";
 import { ROUNDS_TO_WIN, WORLD_W, type Fighter, type Match, type Projectile } from "./sim";
 
 interface Ember {
@@ -23,7 +24,10 @@ export class Renderer {
   private embers: Ember[] = [];
   private touchMode = false;
 
-  constructor(private canvas: HTMLCanvasElement) {
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private biome: BiomeId = "volcanic",
+  ) {
     this.ctx = canvas.getContext("2d")!;
     this.bg = document.createElement("canvas");
     for (let i = 0; i < 70; i++)
@@ -50,7 +54,12 @@ export class Renderer {
     this.bg.height = this.canvas.height;
     const b = this.bg.getContext("2d")!;
     b.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    this.drawBackground(b);
+    if (this.biome === "volcanic") this.drawBackground(b);
+    else drawArenaBg(this.biome, b, this.geom());
+  }
+
+  private geom() {
+    return { W: this.W, H: this.H, s: this.s, gy: this.gy, sx: (x: number) => this.sx(x) };
   }
 
   private sx(x: number) {
@@ -300,7 +309,8 @@ export class Renderer {
     c.save();
     c.translate(shx, shy);
     c.drawImage(this.bg, 0, 0, W, H);
-    this.drawDynamicScene(c, t);
+    if (this.biome === "volcanic") this.drawDynamicScene(c, t);
+    else drawArenaFx(this.biome, c, this.geom(), t);
     if (m.superT > 0) {
       c.fillStyle = `rgba(0,0,0,${Math.min(0.55, m.superT)})`;
       c.fillRect(-20, -20, W + 40, H + 40);

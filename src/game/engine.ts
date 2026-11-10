@@ -1,7 +1,7 @@
 // Owns the requestAnimationFrame loop. React only mounts/unmounts it.
 import { CpuBrain, type Difficulty } from "./ai";
 import type { Sfx } from "./audio";
-import type { FighterId } from "./data";
+import type { BiomeId, FighterId } from "./data";
 import { InputManager } from "./input";
 import { Renderer } from "./render";
 import { createMatch, stepMatch, type Match } from "./sim";
@@ -9,6 +9,7 @@ import { createMatch, stepMatch, type Match } from "./sim";
 export interface EngineOptions {
   p1: FighterId;
   p2: FighterId;
+  biome: BiomeId;
   difficulty: Difficulty;
   sfx: Sfx;
   touch: boolean;
@@ -33,7 +34,7 @@ export class GameEngine {
   ) {
     this.match = createMatch(opts.p1, opts.p2);
     this.input = new InputManager(opts.onPauseToggle);
-    this.renderer = new Renderer(canvas);
+    this.renderer = new Renderer(canvas, opts.biome);
     this.brain = new CpuBrain(opts.difficulty);
     this.ro = new ResizeObserver(() => this.resize());
   }
