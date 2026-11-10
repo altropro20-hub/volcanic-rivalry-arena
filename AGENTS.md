@@ -31,3 +31,4 @@ use the editor.
 
 ## Game architecture
 - Gameplay lives in src/game: data.ts (fighter/biome registry), sim.ts (pure rules), ai.ts, render.ts (canvas), engine.ts (rAF loop). React only mounts the engine and menus, so per-frame state never triggers rerenders.
+- Non-volcanic arena painters live in src/game/arenas.ts keyed by BiomeId; arenas are cosmetic only (sim never reads biome) so combat stays identical across arenas.
