@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { ArrowLeft, Check, Flame, HelpCircle, Map, Settings2, Swords, Users, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { GameView } from "@/components/GameView";
 import type { Difficulty } from "@/game/ai";
 import { Sfx } from "@/game/audio";
-import { BIOMES, FIGHTERS, type BiomeId, type FighterId } from "@/game/data";
+import { BIOMES, FIGHTERS, homeAdvantage, type BiomeId, type FighterId } from "@/game/data";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -27,7 +29,7 @@ export const Route = createFileRoute("/")({
   component: App,
 });
 
-type Screen = "home" | "howto" | "settings" | "select" | "game";
+type Screen = "home" | "howto" | "settings" | "character" | "arena" | "game";
 interface Settings {
   sound: boolean;
   difficulty: Difficulty;
@@ -61,6 +63,8 @@ function App() {
   }, [settings]);
 
   const touch = settings.touch === "on" || (settings.touch === "auto" && coarse);
+  const selectedArena = BIOMES.find((b) => b.id === arena);
+  const bonus = homeAdvantage(pick, arena);
   const go = (s: Screen) => {
     sfx.unlock();
     setScreen(s);
@@ -75,27 +79,29 @@ function App() {
         difficulty={settings.difficulty}
         sfx={sfx}
         touch={touch}
-        onSelect={() => setScreen("select")}
+        onSelect={() => setScreen("character")}
         onHome={() => setScreen("home")}
       />
     );
 
   return (
-    <main className="menu-bg min-h-screen flex flex-col items-center justify-center gap-6 p-6 text-center">
+    <main className="menu-bg compact-menu min-h-svh flex flex-col items-center justify-center gap-5 p-4 text-center">
       {screen === "home" && (
         <>
           <p className="eyebrow">Four Realms · One Champion</p>
           <h1 className="title-xl">REALM CLASH</h1>
-          <div className="flex flex-col gap-3 w-64">
-            <button className="menu-btn primary" onClick={() => go("select")}>
-              Play
-            </button>
-            <button className="menu-btn" onClick={() => go("howto")}>
-              How to Play
-            </button>
-            <button className="menu-btn" onClick={() => go("settings")}>
-              Settings
-            </button>
+          <div className="selection-summary" aria-live="polite">
+            <p>{FIGHTERS[pick].name} <span aria-hidden="true">·</span> {selectedArena?.name}</p>
+            {bonus && <p className="home-bonus"><Zap aria-hidden="true" /> HOME ADVANTAGE — {bonus.description}</p>}
+          </div>
+          <div className="flex flex-col gap-3 w-full max-w-sm">
+            <Button variant="ghost" className="menu-btn" onClick={() => go("character")}><Users /> CHOOSE CHARACTER</Button>
+            <Button variant="ghost" className="menu-btn" onClick={() => go("arena")}><Map /> CHOOSE ARENA</Button>
+            <Button variant="ghost" className="menu-btn primary" onClick={() => go("game")}><Swords /> PLAY</Button>
+          </div>
+          <div className="flex gap-3">
+            <Button variant="ghost" size="icon" className="menu-tool" aria-label="How to Play" title="How to Play" onClick={() => go("howto")}><HelpCircle /></Button>
+            <Button variant="ghost" size="icon" className="menu-tool" aria-label="Settings" title="Settings" onClick={() => go("settings")}><Settings2 /></Button>
           </div>
         </>
       )}
@@ -126,21 +132,21 @@ function App() {
             Fill your meter by hitting and being hit. Win two rounds. 99 seconds per round — if time
             runs out, more health wins. On phones, use the on-screen buttons.
           </p>
-          <button className="menu-btn mt-6 w-full" onClick={() => go("home")}>
+          <Button variant="ghost" className="menu-btn mt-6 w-full" onClick={() => go("home")}>
             Back
-          </button>
+          </Button>
         </div>
       )}
       {screen === "settings" && (
         <div className="panel w-80 flex flex-col gap-4">
           <h2 className="title-lg">Settings</h2>
-          <button
+          <Button variant="ghost"
             className="menu-btn"
             onClick={() => setSettings({ ...settings, sound: !settings.sound })}
           >
             Sound: {settings.sound ? "On" : "Off"}
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost"
             className="menu-btn"
             onClick={() =>
               setSettings({
@@ -155,8 +161,8 @@ function App() {
             }
           >
             CPU: {settings.difficulty}
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost"
             className="menu-btn"
             onClick={() =>
               setSettings({
@@ -166,56 +172,51 @@ function App() {
             }
           >
             Touch controls: {settings.touch}
-          </button>
-          <button className="menu-btn" onClick={() => go("home")}>
+          </Button>
+          <Button variant="ghost" className="menu-btn" onClick={() => go("home")}>
             Back
-          </button>
+          </Button>
         </div>
       )}
-      {screen === "select" && (
+      {screen === "character" && (
         <>
-          <h2 className="title-lg">Choose Your Fighter</h2>
-          <div className="grid gap-4 sm:grid-cols-2 max-w-3xl w-full">
+          <h2 className="title-lg">Choose Your Character</h2>
+          <div className="grid gap-3 sm:grid-cols-2 max-w-xl w-full">
             {(Object.keys(FIGHTERS) as FighterId[]).map((id) => {
               const f = FIGHTERS[id];
               return (
-                <button
-                  key={id}
+                <Button variant="ghost" key={id}
                   className={`fighter-card ${id} ${pick === id ? "selected" : ""}`}
-                  onClick={() => setPick(id)}
-                >
-                  <span className="title-lg">{f.name}</span>
-                  <span className="eyebrow">{f.title}</span>
-                  <span className="text-sm text-muted-foreground">{f.blurb}</span>
-                  <span className="text-xs">
-                    Special: {f.attacks.special.name} · Ultimate: {f.attacks.ultimate.name}
-                  </span>
-                </button>
+                  aria-pressed={pick === id} aria-label={`${f.name}, ${f.title}`}
+                  onClick={() => { setPick(id); go("home"); }}>
+                  <span className="card-heading">{id === "kito" ? <Zap /> : <Flame />} {f.name} {pick === id && <Check aria-label="Selected" />}</span>
+                  <span>{f.title}</span>
+                  <span className="text-xs text-muted-foreground">Home: {BIOMES.find((b) => b.id === f.homeBiome)?.name}</span>
+                  <span className="home-bonus text-xs">{arena === f.homeBiome ? "HOME ADVANTAGE · ACTIVE" : "HOME ADVANTAGE"}</span>
+                  <span className="text-xs text-muted-foreground">{f.homeAdvantage.description}</span>
+                </Button>
               );
             })}
           </div>
+          <Button variant="ghost" className="menu-btn" onClick={() => go("home")}><ArrowLeft /> BACK</Button>
+        </>
+      )}
+      {screen === "arena" && (
+        <>
           <h2 className="title-lg">Choose Your Arena</h2>
-          <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 max-w-5xl w-full">
+          <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 max-w-xl w-full">
             {BIOMES.filter((b) => b.available).map((b) => (
-              <button
-                key={b.id}
+              <Button variant="ghost" key={b.id}
                 className={`arena-card ${b.id} ${arena === b.id ? "selected" : ""}`}
-                onClick={() => setArena(b.id)}
-                aria-pressed={arena === b.id}
-              >
-                <span className="font-bold tracking-wide">{b.name}</span>
+                aria-label={b.name} aria-pressed={arena === b.id}
+                onClick={() => { setArena(b.id); go("home"); }}>
+                <span className="card-heading">{b.name} {arena === b.id && <Check aria-label="Selected" />}</span>
                 <span className="text-xs text-muted-foreground">{b.description}</span>
-              </button>
+                {FIGHTERS[pick].homeBiome === b.id && <span className="home-bonus text-xs">HOME ADVANTAGE · {FIGHTERS[pick].name}</span>}
+              </Button>
             ))}
           </div>
-          <div className="flex gap-3">
-            <button className="menu-btn" onClick={() => go("home")}>
-              Back
-            </button>
-            <button className="menu-btn primary" onClick={() => go("game")}>
-              Fight!
-            </button>
-          </div>
+          <Button variant="ghost" className="menu-btn" onClick={() => go("home")}><ArrowLeft /> BACK</Button>
         </>
       )}
     </main>
