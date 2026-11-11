@@ -50,6 +50,7 @@ export interface FighterDef {
   jumpVel: number;
   knockbackTaken: number;
   homeBiome: BiomeId;
+  homeAdvantage: { meterMultiplier: number; abilityDamageMultiplier: number; description: string };
   blurb: string;
   attacks: Record<AttackKind, AttackDef>;
 }
@@ -73,7 +74,12 @@ export const FIGHTERS: Record<FighterId, FighterDef> = {
     walkSpeed: 300,
     jumpVel: 1050,
     knockbackTaken: 1.1,
-    homeBiome: "frozen",
+    homeBiome: "cyber",
+    homeAdvantage: {
+      meterMultiplier: 1.1,
+      abilityDamageMultiplier: 1,
+      description: "Storm charge: +10% energy gained from combat.",
+    },
     blurb: "Masked and quick. Strikes like a thunderclap and is gone before the echo.",
     attacks: {
       light: {
@@ -151,6 +157,11 @@ export const FIGHTERS: Record<FighterId, FighterDef> = {
     jumpVel: 960,
     knockbackTaken: 0.85,
     homeBiome: "volcanic",
+    homeAdvantage: {
+      meterMultiplier: 1,
+      abilityDamageMultiplier: 1.05,
+      description: "Ember power: +5% unblocked special and ultimate damage.",
+    },
     blurb: "A crowned brute of the magma throne. Slow to start, ruinous to stand against.",
     attacks: {
       light: {
@@ -218,7 +229,12 @@ export interface BiomeDef {
   available: boolean;
 }
 
-// Arenas are cosmetic only for now. Future: home-biome advantage keyed off FighterDef.homeBiome.
+export function homeAdvantage(id: FighterId, biome: BiomeId) {
+  const fighter = FIGHTERS[id];
+  return fighter.homeBiome === biome ? fighter.homeAdvantage : null;
+}
+
+// Arena visuals remain separate from the registry-driven home bonuses.
 export const BIOMES: BiomeDef[] = [
   {
     id: "volcanic",

@@ -32,7 +32,7 @@ export class GameEngine {
     private canvas: HTMLCanvasElement,
     private opts: EngineOptions,
   ) {
-    this.match = createMatch(opts.p1, opts.p2);
+    this.match = createMatch(opts.p1, opts.p2, opts.biome);
     this.input = new InputManager(opts.onPauseToggle);
     this.renderer = new Renderer(canvas, opts.biome);
     this.brain = new CpuBrain(opts.difficulty);
@@ -77,7 +77,7 @@ export class GameEngine {
   }
 
   rematch() {
-    this.match = createMatch(this.opts.p1, this.opts.p2);
+    this.match = createMatch(this.opts.p1, this.opts.p2, this.opts.biome);
     this.ended = false;
     this.setPaused(false);
   }
