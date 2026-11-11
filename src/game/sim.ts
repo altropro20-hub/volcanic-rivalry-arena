@@ -1,9 +1,11 @@
 // Pure combat simulation. No React, no DOM. Rendering only reads Match.
 import {
   FIGHTERS,
+  homeAdvantage,
   ULT_COST,
   type AttackDef,
   type AttackKind,
+  type BiomeId,
   type FighterDef,
   type FighterId,
   type ProjectileDef,
@@ -100,6 +102,7 @@ export type SoundEvent =
   | "win";
 
 export interface Match {
+  biome: BiomeId;
   fighters: [Fighter, Fighter];
   projectiles: Projectile[];
   effects: Effect[];
@@ -146,8 +149,9 @@ function makeFighter(id: FighterId, side: 0 | 1): Fighter {
   };
 }
 
-export function createMatch(p1: FighterId, p2: FighterId): Match {
+export function createMatch(p1: FighterId, p2: FighterId, biome: BiomeId = "volcanic"): Match {
   return {
+    biome,
     fighters: [makeFighter(p1, 0), makeFighter(p2, 1)],
     projectiles: [],
     effects: [],
@@ -172,10 +176,10 @@ export function createMatch(p1: FighterId, p2: FighterId): Match {
 
 function resetRound(m: Match) {
   const [a, b] = m.fighters;
-  const keep = [a.meter, b.meter];
+  const keep: [number, number] = [a.meter, b.meter];
   m.fighters = [makeFighter(a.def.id, 0), makeFighter(b.def.id, 1)];
-  m.fighters[0].meter = keep[0]!;
-  m.fighters[1].meter = keep[1]!;
+  m.fighters[0].meter = keep[0];
+  m.fighters[1].meter = keep[1];
   m.projectiles = [];
   m.timer = ROUND_TIME;
   m.phase = "intro";
@@ -223,6 +227,11 @@ export function applyHit(
   hy: number,
 ): boolean {
   if (def.state === "ko") return false;
+  const attackBonus = homeAdvantage(att.def.id, m.biome);
+  const defenseBonus = homeAdvantage(def.def.id, m.biome);
+  const gainMeter = (f: Fighter, amount: number, multiplier: number) => {
+    f.meter = Math.min(ULT_COST, f.meter + amount * multiplier);
+  };
   const dir = def.x >= srcX ? 1 : -1;
   const guarding = (def.state === "block" || def.state === "blockstun") && def.facing === -dir;
   if (guarding) {
@@ -231,14 +240,16 @@ export function applyHit(
     def.t = 0;
     def.stun = a.blockstun;
     def.vx = dir * a.knockback * 0.45 * def.def.knockbackTaken;
-    att.meter = Math.min(ULT_COST, att.meter + a.meterGain * 0.5);
-    def.meter = Math.min(ULT_COST, def.meter + a.meterGain * 0.4);
+    gainMeter(att, a.meterGain * 0.5, attackBonus?.meterMultiplier ?? 1);
+    gainMeter(def, a.meterGain * 0.4, defenseBonus?.meterMultiplier ?? 1);
     fx(m, "block", def.x - dir * 28, hy, "#bfe6ff", 1);
     m.hitstop = 0.04;
     m.events.push("block");
     return true;
   }
-  def.hp = Math.max(0, def.hp - a.damage);
+  const ability = a === att.def.attacks.special || a === att.def.attacks.ultimate;
+  const damageMultiplier = ability ? (attackBonus?.abilityDamageMultiplier ?? 1) : 1;
+  def.hp = Math.max(0, def.hp - a.damage * damageMultiplier);
   def.state = "hitstun";
   def.t = 0;
   def.stun = a.hitstun;
@@ -246,8 +257,8 @@ export function applyHit(
   if (a.launch || def.y > 0) def.vy = a.launch ?? 380;
   def.flash = 1;
   def.atk = null;
-  att.meter = Math.min(ULT_COST, att.meter + a.meterGain);
-  def.meter = Math.min(ULT_COST, def.meter + a.meterGain * 0.6);
+  gainMeter(att, a.meterGain, attackBonus?.meterMultiplier ?? 1);
+  gainMeter(def, a.meterGain * 0.6, defenseBonus?.meterMultiplier ?? 1);
   const heavy = a.damage >= 9;
   fx(m, "spark", def.x - dir * 20, hy, att.def.colors.glow, heavy ? 1.6 : 1);
   m.hitstop = heavy ? 0.1 : 0.05;
