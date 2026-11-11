@@ -1,6 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, Flame, HelpCircle, Map, Settings2, Swords, Users, Zap } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  Flame,
+  HelpCircle,
+  Map,
+  Settings2,
+  Swords,
+  Users,
+  Zap,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GameView } from "@/components/GameView";
 import type { Difficulty } from "@/game/ai";
@@ -91,17 +101,47 @@ function App() {
           <p className="eyebrow">Four Realms · One Champion</p>
           <h1 className="title-xl">REALM CLASH</h1>
           <div className="selection-summary" aria-live="polite">
-            <p>{FIGHTERS[pick].name} <span aria-hidden="true">·</span> {selectedArena?.name}</p>
-            {bonus && <p className="home-bonus"><Zap aria-hidden="true" /> HOME ADVANTAGE — {bonus.description}</p>}
+            <p>
+              {FIGHTERS[pick].name} <span aria-hidden="true">·</span> {selectedArena?.name}
+            </p>
+            {bonus && (
+              <p className="home-bonus">
+                <Zap aria-hidden="true" /> HOME ADVANTAGE — {bonus.description}
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-3 w-full max-w-sm">
-            <Button variant="ghost" className="menu-btn" onClick={() => go("character")}><Users /> CHOOSE CHARACTER</Button>
-            <Button variant="ghost" className="menu-btn" onClick={() => go("arena")}><Map /> CHOOSE ARENA</Button>
-            <Button variant="ghost" className="menu-btn primary" onClick={() => go("game")}><Swords /> PLAY</Button>
+            <Button variant="ghost" className="menu-btn" onClick={() => go("character")}>
+              <Users /> CHOOSE CHARACTER
+            </Button>
+            <Button variant="ghost" className="menu-btn" onClick={() => go("arena")}>
+              <Map /> CHOOSE ARENA
+            </Button>
+            <Button variant="ghost" className="menu-btn primary" onClick={() => go("game")}>
+              <Swords /> PLAY
+            </Button>
           </div>
           <div className="flex gap-3">
-            <Button variant="ghost" size="icon" className="menu-tool" aria-label="How to Play" title="How to Play" onClick={() => go("howto")}><HelpCircle /></Button>
-            <Button variant="ghost" size="icon" className="menu-tool" aria-label="Settings" title="Settings" onClick={() => go("settings")}><Settings2 /></Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="menu-tool"
+              aria-label="How to Play"
+              title="How to Play"
+              onClick={() => go("howto")}
+            >
+              <HelpCircle />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="menu-tool"
+              aria-label="Settings"
+              title="Settings"
+              onClick={() => go("settings")}
+            >
+              <Settings2 />
+            </Button>
           </div>
         </>
       )}
@@ -140,13 +180,15 @@ function App() {
       {screen === "settings" && (
         <div className="panel w-80 flex flex-col gap-4">
           <h2 className="title-lg">Settings</h2>
-          <Button variant="ghost"
+          <Button
+            variant="ghost"
             className="menu-btn"
             onClick={() => setSettings({ ...settings, sound: !settings.sound })}
           >
             Sound: {settings.sound ? "On" : "Off"}
           </Button>
-          <Button variant="ghost"
+          <Button
+            variant="ghost"
             className="menu-btn"
             onClick={() =>
               setSettings({
@@ -162,7 +204,8 @@ function App() {
           >
             CPU: {settings.difficulty}
           </Button>
-          <Button variant="ghost"
+          <Button
+            variant="ghost"
             className="menu-btn"
             onClick={() =>
               setSettings({
@@ -185,20 +228,38 @@ function App() {
             {(Object.keys(FIGHTERS) as FighterId[]).map((id) => {
               const f = FIGHTERS[id];
               return (
-                <Button variant="ghost" key={id}
+                <Button
+                  variant="ghost"
+                  key={id}
                   className={`fighter-card ${id} ${pick === id ? "selected" : ""}`}
-                  aria-pressed={pick === id} aria-label={`${f.name}, ${f.title}`}
-                  onClick={() => { setPick(id); go("home"); }}>
-                  <span className="card-heading">{id === "kito" ? <Zap /> : <Flame />} {f.name} {pick === id && <Check aria-label="Selected" />}</span>
+                  aria-pressed={pick === id}
+                  aria-label={`${f.name}, ${f.title}`}
+                  onClick={() => {
+                    setPick(id);
+                    go("home");
+                  }}
+                >
+                  <span className="card-heading">
+                    {id === "kito" ? <Zap /> : <Flame />} {f.name}{" "}
+                    {pick === id && <Check aria-label="Selected" />}
+                  </span>
                   <span>{f.title}</span>
-                  <span className="text-xs text-muted-foreground">Home: {BIOMES.find((b) => b.id === f.homeBiome)?.name}</span>
-                  <span className="home-bonus text-xs">{arena === f.homeBiome ? "HOME ADVANTAGE · ACTIVE" : "HOME ADVANTAGE"}</span>
-                  <span className="text-xs text-muted-foreground">{f.homeAdvantage.description}</span>
+                  <span className="text-xs text-muted-foreground">
+                    Home: {BIOMES.find((b) => b.id === f.homeBiome)?.name}
+                  </span>
+                  <span className="home-bonus text-xs">
+                    {arena === f.homeBiome ? "HOME ADVANTAGE · ACTIVE" : "HOME ADVANTAGE"}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {f.homeAdvantage.description}
+                  </span>
                 </Button>
               );
             })}
           </div>
-          <Button variant="ghost" className="menu-btn" onClick={() => go("home")}><ArrowLeft /> BACK</Button>
+          <Button variant="ghost" className="menu-btn" onClick={() => go("home")}>
+            <ArrowLeft /> BACK
+          </Button>
         </>
       )}
       {screen === "arena" && (
@@ -206,17 +267,30 @@ function App() {
           <h2 className="title-lg">Choose Your Arena</h2>
           <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 max-w-xl w-full">
             {BIOMES.filter((b) => b.available).map((b) => (
-              <Button variant="ghost" key={b.id}
+              <Button
+                variant="ghost"
+                key={b.id}
                 className={`arena-card ${b.id} ${arena === b.id ? "selected" : ""}`}
-                aria-label={b.name} aria-pressed={arena === b.id}
-                onClick={() => { setArena(b.id); go("home"); }}>
-                <span className="card-heading">{b.name} {arena === b.id && <Check aria-label="Selected" />}</span>
+                aria-label={b.name}
+                aria-pressed={arena === b.id}
+                onClick={() => {
+                  setArena(b.id);
+                  go("home");
+                }}
+              >
+                <span className="card-heading">
+                  {b.name} {arena === b.id && <Check aria-label="Selected" />}
+                </span>
                 <span className="text-xs text-muted-foreground">{b.description}</span>
-                {FIGHTERS[pick].homeBiome === b.id && <span className="home-bonus text-xs">HOME ADVANTAGE · {FIGHTERS[pick].name}</span>}
+                {FIGHTERS[pick].homeBiome === b.id && (
+                  <span className="home-bonus text-xs">HOME ADVANTAGE · {FIGHTERS[pick].name}</span>
+                )}
               </Button>
             ))}
           </div>
-          <Button variant="ghost" className="menu-btn" onClick={() => go("home")}><ArrowLeft /> BACK</Button>
+          <Button variant="ghost" className="menu-btn" onClick={() => go("home")}>
+            <ArrowLeft /> BACK
+          </Button>
         </>
       )}
     </main>

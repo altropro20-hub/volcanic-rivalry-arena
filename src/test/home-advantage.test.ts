@@ -17,7 +17,8 @@ describe("Home advantages", () => {
 
   it("gives Kito 10% more combat energy on either side, including blocks and received hits", () => {
     for (const side of [0, 1] as const) {
-      const m = side === 0 ? createMatch("kito", "raku", "cyber") : createMatch("raku", "kito", "cyber");
+      const m =
+        side === 0 ? createMatch("kito", "raku", "cyber") : createMatch("raku", "kito", "cyber");
       const kito = m.fighters[side];
       const raku = m.fighters[side === 0 ? 1 : 0];
       applyHit(m, kito, raku, kito.def.attacks.light, kito.x, 90);
@@ -41,7 +42,10 @@ describe("Home advantages", () => {
   it("boosts only Raku's unblocked abilities by 5%, on either side", () => {
     for (const side of [0, 1] as const) {
       for (const kind of ["light", "heavy", "special", "ultimate"] as const) {
-        const m = side === 0 ? createMatch("raku", "kito", "volcanic") : createMatch("kito", "raku", "volcanic");
+        const m =
+          side === 0
+            ? createMatch("raku", "kito", "volcanic")
+            : createMatch("kito", "raku", "volcanic");
         const raku = m.fighters[side];
         const kito = m.fighters[side === 0 ? 1 : 0];
         const attack = raku.def.attacks[kind];

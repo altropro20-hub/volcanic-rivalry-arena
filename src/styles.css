@@ -307,21 +307,71 @@
 }
 
 @layer components {
-  .compact-menu .title-xl { font-size: 2.5rem; letter-spacing: 0; }
-  .compact-menu .eyebrow { letter-spacing: 0; }
-  .compact-menu .title-lg { font-size: 1.5rem; }
-  .compact-menu .menu-btn { height: auto; min-height: 48px; white-space: normal; }
-  .compact-menu .fighter-card, .compact-menu .arena-card {
-    height: auto; min-height: 94px; padding: 0.85rem 1rem; border-radius: 6px;
-    align-items: flex-start; justify-content: center; white-space: normal; line-height: 1.35;
+  .compact-menu .title-xl {
+    font-size: 2.5rem;
+    letter-spacing: 0;
   }
-  .compact-menu .fighter-card { min-height: 158px; }
-  .card-heading { display: flex; align-items: center; gap: 0.5rem; font-weight: 800; }
-  .selection-summary { width: 100%; max-width: 24rem; font-size: 0.9rem; }
-  .home-bonus { color: var(--home-accent); }
-  .selection-summary .home-bonus { margin-top: 0.5rem; font-size: 0.8rem; }
-  .selection-summary svg { display: inline; width: 14px; height: 14px; vertical-align: middle; }
-  .menu-tool { color: var(--gold); min-width: 44px; min-height: 44px; }
-  .compact-menu button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-  @media (min-width: 640px) { .compact-menu .title-xl { font-size: 3.5rem; } }
+  .compact-menu .eyebrow {
+    letter-spacing: 0;
+  }
+  .compact-menu .title-lg {
+    font-size: 1.5rem;
+  }
+  .compact-menu .menu-btn {
+    height: auto;
+    min-height: 48px;
+    white-space: normal;
+  }
+  .compact-menu .fighter-card,
+  .compact-menu .arena-card {
+    height: auto;
+    min-height: 94px;
+    padding: 0.85rem 1rem;
+    border-radius: 6px;
+    align-items: flex-start;
+    justify-content: center;
+    white-space: normal;
+    line-height: 1.35;
+  }
+  .compact-menu .fighter-card {
+    min-height: 158px;
+  }
+  .card-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 800;
+  }
+  .selection-summary {
+    width: 100%;
+    max-width: 24rem;
+    font-size: 0.9rem;
+  }
+  .home-bonus {
+    color: var(--home-accent);
+  }
+  .selection-summary .home-bonus {
+    margin-top: 0.5rem;
+    font-size: 0.8rem;
+  }
+  .selection-summary svg {
+    display: inline;
+    width: 14px;
+    height: 14px;
+    vertical-align: middle;
+  }
+  .menu-tool {
+    color: var(--gold);
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .compact-menu button:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+  }
+  @media (min-width: 640px) {
+    .compact-menu .title-xl {
+      font-size: 3.5rem;
+    }
+  }
 }
