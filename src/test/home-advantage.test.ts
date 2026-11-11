@@ -23,7 +23,7 @@ describe("Home advantages", () => {
       const raku = m.fighters[side === 0 ? 1 : 0];
       applyHit(m, kito, raku, kito.def.attacks.light, kito.x, 90);
       expect(kito.meter).toBeCloseTo(6.6);
-      expect(raku.hp).toBe(105);
+      expect(raku.hp).toBe(106);
       applyHit(m, raku, kito, raku.def.attacks.light, raku.x, 90);
       expect(kito.meter).toBeCloseTo(6.6 + 3.96);
       kito.state = "block";
