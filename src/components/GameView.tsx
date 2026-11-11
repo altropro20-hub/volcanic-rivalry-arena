@@ -23,7 +23,9 @@ export function GameView({ p1, p2, biome, difficulty, sfx, touch, onSelect, onHo
   const [result, setResult] = useState<0 | 1 | -1 | null>(null);
 
   useEffect(() => {
-    const eng = new GameEngine(canvasRef.current!, {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const eng = new GameEngine(canvas, {
       p1,
       p2,
       biome,
