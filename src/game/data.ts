@@ -1,7 +1,8 @@
 // Content registry: fighters and biomes. Pure data, no React / DOM.
 export type AttackKind = "light" | "heavy" | "special" | "ultimate";
 export type BiomeId = "volcanic" | "frozen" | "jungle" | "cyber";
-export type FighterId = "kito" | "raku";
+export const FIGHTER_IDS = ["kito", "raku", "vexa", "thorn", "z3ro", "nyx"] as const;
+export type FighterId = (typeof FIGHTER_IDS)[number];
 
 export interface Box {
   x: number; // distance from fighter center to near edge (in facing direction)
@@ -11,7 +12,7 @@ export interface Box {
 }
 
 export interface ProjectileDef {
-  kind: "bolt" | "firewave" | "pillar";
+  kind: "bolt" | "firewave" | "pillar" | "ice" | "vine" | "pulse" | "shadow";
   speed: number;
   w: number;
   h: number;
@@ -49,8 +50,12 @@ export interface FighterDef {
   walkSpeed: number;
   jumpVel: number;
   knockbackTaken: number;
-  homeBiome: BiomeId;
-  homeAdvantage: { meterMultiplier: number; abilityDamageMultiplier: number; description: string };
+  homeBiome: BiomeId | null;
+  homeAdvantage: {
+    meterMultiplier: number;
+    abilityDamageMultiplier: number;
+    description: string;
+  } | null;
   blurb: string;
   attacks: Record<AttackKind, AttackDef>;
 }
@@ -220,7 +225,330 @@ export const FIGHTERS: Record<FighterId, FighterDef> = {
       },
     },
   },
+  vexa: {
+    id: "vexa",
+    name: "VEXA",
+    title: "The Frost Queen",
+    colors: {
+      primary: "#73d8f5",
+      secondary: "#e8fbff",
+      glow: "#a9f4ff",
+      dark: "#15344d",
+      skin: "#d7b9ad",
+    },
+    build: "agile",
+    maxHp: 98,
+    walkSpeed: 280,
+    jumpVel: 1010,
+    knockbackTaken: 1,
+    homeBiome: "frozen",
+    homeAdvantage: {
+      meterMultiplier: 1.08,
+      abilityDamageMultiplier: 1,
+      description: "Frost focus: +8% energy gained from combat.",
+    },
+    blurb: "A glacier-born sovereign who shapes the cold into precise strikes.",
+    attacks: {
+      light: {
+        name: "Frost Needle",
+        startup: 0.08,
+        active: 0.08,
+        recovery: 0.16,
+        damage: 4,
+        chip: 0.5,
+        hitstun: 0.28,
+        blockstun: 0.16,
+        knockback: 180,
+        box: { x: 15, y: 92, w: 72, h: 32 },
+        meterGain: 6,
+      },
+      heavy: {
+        name: "Glacial Crescent",
+        startup: 0.2,
+        active: 0.12,
+        recovery: 0.32,
+        damage: 10,
+        chip: 1.5,
+        hitstun: 0.44,
+        blockstun: 0.24,
+        knockback: 390,
+        box: { x: 12, y: 50, w: 100, h: 52 },
+        meterGain: 11,
+      },
+      special: {
+        name: "Crystal Lance",
+        startup: 0.24,
+        active: 0.05,
+        recovery: 0.38,
+        damage: 8,
+        chip: 2,
+        hitstun: 0.44,
+        blockstun: 0.24,
+        knockback: 310,
+        meterGain: 8,
+        projectile: { kind: "ice", speed: 780, w: 76, h: 38, y: 92, life: 1.1 },
+      },
+      ultimate: {
+        name: "WHITEOUT",
+        startup: 0.4,
+        active: 0.12,
+        recovery: 0.62,
+        damage: 30,
+        chip: 6,
+        hitstun: 1,
+        blockstun: 0.5,
+        knockback: 300,
+        launch: 800,
+        meterGain: 0,
+        superFlash: true,
+        projectile: { kind: "pillar", speed: 0, w: 170, h: 400, y: 0, life: 0.8, atTarget: true },
+      },
+    },
+  },
+  thorn: {
+    id: "thorn",
+    name: "THORN",
+    title: "The Jungle Guardian",
+    colors: {
+      primary: "#65bd62",
+      secondary: "#d5ed83",
+      glow: "#a8ff82",
+      dark: "#183b25",
+      skin: "#95633e",
+    },
+    build: "power",
+    maxHp: 108,
+    walkSpeed: 245,
+    jumpVel: 930,
+    knockbackTaken: 0.9,
+    homeBiome: "jungle",
+    homeAdvantage: {
+      meterMultiplier: 1.08,
+      abilityDamageMultiplier: 1,
+      description: "Wild growth: +8% energy gained from combat.",
+    },
+    blurb: "An ancient protector whose living armor answers every threat.",
+    attacks: {
+      light: {
+        name: "Briar Jab",
+        startup: 0.1,
+        active: 0.08,
+        recovery: 0.18,
+        damage: 5,
+        chip: 0.6,
+        hitstun: 0.28,
+        blockstun: 0.16,
+        knockback: 205,
+        box: { x: 18, y: 94, w: 76, h: 34 },
+        meterGain: 6,
+      },
+      heavy: {
+        name: "Rootbreaker",
+        startup: 0.24,
+        active: 0.12,
+        recovery: 0.36,
+        damage: 12,
+        chip: 1.8,
+        hitstun: 0.48,
+        blockstun: 0.28,
+        knockback: 500,
+        box: { x: 15, y: 42, w: 112, h: 72 },
+        meterGain: 12,
+      },
+      special: {
+        name: "Vine Snare",
+        startup: 0.27,
+        active: 0.05,
+        recovery: 0.43,
+        damage: 9,
+        chip: 2,
+        hitstun: 0.48,
+        blockstun: 0.26,
+        knockback: 330,
+        meterGain: 8,
+        projectile: { kind: "vine", speed: 680, w: 88, h: 44, y: 55, life: 1.3 },
+      },
+      ultimate: {
+        name: "WORLDROOT",
+        startup: 0.42,
+        active: 0.12,
+        recovery: 0.68,
+        damage: 31,
+        chip: 6.5,
+        hitstun: 1.05,
+        blockstun: 0.5,
+        knockback: 320,
+        launch: 900,
+        meterGain: 0,
+        superFlash: true,
+        projectile: { kind: "pillar", speed: 0, w: 180, h: 390, y: 0, life: 0.8, atTarget: true },
+      },
+    },
+  },
+  z3ro: {
+    id: "z3ro",
+    name: "Z3RO",
+    title: "The Cyber Assassin",
+    colors: {
+      primary: "#24d8d1",
+      secondary: "#d4fffb",
+      glow: "#60fff2",
+      dark: "#102b38",
+      skin: "#9caeb8",
+    },
+    build: "agile",
+    maxHp: 96,
+    walkSpeed: 315,
+    jumpVel: 1030,
+    knockbackTaken: 1.08,
+    homeBiome: "cyber",
+    homeAdvantage: {
+      meterMultiplier: 1.08,
+      abilityDamageMultiplier: 1,
+      description: "Overclock: +8% energy gained from combat.",
+    },
+    blurb: "A silent blade-for-hire, moving between targets in a pulse of light.",
+    attacks: {
+      light: {
+        name: "Arc Cut",
+        startup: 0.07,
+        active: 0.08,
+        recovery: 0.15,
+        damage: 4,
+        chip: 0.5,
+        hitstun: 0.26,
+        blockstun: 0.15,
+        knockback: 175,
+        box: { x: 15, y: 92, w: 76, h: 32 },
+        meterGain: 6,
+      },
+      heavy: {
+        name: "Twin Pulse",
+        startup: 0.18,
+        active: 0.1,
+        recovery: 0.3,
+        damage: 9,
+        chip: 1.5,
+        hitstun: 0.42,
+        blockstun: 0.24,
+        knockback: 410,
+        box: { x: 12, y: 50, w: 98, h: 50 },
+        meterGain: 11,
+      },
+      special: {
+        name: "Ion Shuriken",
+        startup: 0.2,
+        active: 0.05,
+        recovery: 0.35,
+        damage: 8,
+        chip: 2,
+        hitstun: 0.44,
+        blockstun: 0.24,
+        knockback: 320,
+        meterGain: 8,
+        projectile: { kind: "pulse", speed: 900, w: 70, h: 36, y: 92, life: 1 },
+      },
+      ultimate: {
+        name: "ZERO-DAY",
+        startup: 0.28,
+        active: 0.4,
+        recovery: 0.54,
+        damage: 29,
+        chip: 6,
+        hitstun: 1,
+        blockstun: 0.5,
+        knockback: 620,
+        launch: 760,
+        box: { x: -18, y: 12, w: 132, h: 148 },
+        meterGain: 0,
+        dash: 1370,
+        superFlash: true,
+      },
+    },
+  },
+  nyx: {
+    id: "nyx",
+    name: "NYX",
+    title: "The Shadow Reaper",
+    colors: {
+      primary: "#a28acb",
+      secondary: "#e6ddf5",
+      glow: "#c7aaff",
+      dark: "#211a32",
+      skin: "#957d91",
+    },
+    build: "agile",
+    maxHp: 100,
+    walkSpeed: 295,
+    jumpVel: 1000,
+    knockbackTaken: 1,
+    homeBiome: null,
+    homeAdvantage: null,
+    blurb: "A quiet reaper who slips through darkness and strikes without warning.",
+    attacks: {
+      light: {
+        name: "Shade Slice",
+        startup: 0.08,
+        active: 0.08,
+        recovery: 0.16,
+        damage: 4,
+        chip: 0.5,
+        hitstun: 0.28,
+        blockstun: 0.16,
+        knockback: 185,
+        box: { x: 14, y: 92, w: 78, h: 34 },
+        meterGain: 6,
+      },
+      heavy: {
+        name: "Eclipse Scythe",
+        startup: 0.22,
+        active: 0.12,
+        recovery: 0.34,
+        damage: 10,
+        chip: 1.7,
+        hitstun: 0.46,
+        blockstun: 0.26,
+        knockback: 430,
+        box: { x: 10, y: 42, w: 118, h: 76 },
+        meterGain: 11,
+      },
+      special: {
+        name: "Umbral Step",
+        startup: 0.2,
+        active: 0.06,
+        recovery: 0.4,
+        damage: 8,
+        chip: 2,
+        hitstun: 0.46,
+        blockstun: 0.24,
+        knockback: 340,
+        meterGain: 8,
+        dash: 230,
+        projectile: { kind: "shadow", speed: 720, w: 82, h: 40, y: 88, life: 1.1 },
+      },
+      ultimate: {
+        name: "NIGHTFALL",
+        startup: 0.38,
+        active: 0.12,
+        recovery: 0.65,
+        damage: 30,
+        chip: 6,
+        hitstun: 1.05,
+        blockstun: 0.5,
+        knockback: 350,
+        launch: 840,
+        meterGain: 0,
+        superFlash: true,
+        projectile: { kind: "pillar", speed: 0, w: 174, h: 400, y: 0, life: 0.82, atTarget: true },
+      },
+    },
+  },
 };
+
+export function cpuOpponent(id: FighterId): FighterId {
+  const nextIndex = (FIGHTER_IDS.indexOf(id) + 1) % FIGHTER_IDS.length;
+  return FIGHTER_IDS.find((_, index) => index === nextIndex) ?? "raku";
+}
 
 export interface BiomeDef {
   id: BiomeId;
