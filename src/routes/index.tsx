@@ -245,14 +245,20 @@ function App() {
                   </span>
                   <span>{f.title}</span>
                   <span className="text-xs text-muted-foreground">
-                    Home: {BIOMES.find((b) => b.id === f.homeBiome)?.name}
+                    Home: {f.homeBiome ? (BIOMES.find((b) => b.id === f.homeBiome)?.name ?? "Unknown") : "Unassigned"}
                   </span>
-                  <span className="home-bonus text-xs">
-                    {arena === f.homeBiome ? "HOME ADVANTAGE · ACTIVE" : "HOME ADVANTAGE"}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {f.homeAdvantage.description}
-                  </span>
+                  {f.homeAdvantage ? (
+                    <>
+                      <span className="home-bonus text-xs">
+                        {arena === f.homeBiome ? "HOME ADVANTAGE · ACTIVE" : "HOME ADVANTAGE"}
+                      </span>
+                      <span className="text-xs text-muted-foreground">{f.homeAdvantage.description}</span>
+                    </>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">
+                      No home advantage until the Shadow Realm is available.
+                    </span>
+                  )}
                 </Button>
               );
             })}
