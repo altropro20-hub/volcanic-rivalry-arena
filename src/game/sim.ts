@@ -69,9 +69,12 @@ export interface Projectile {
   owner: 0 | 1;
   def: ProjectileDef;
   atk: AttackDef;
+  atkKind: AttackKind;
   x: number;
   y: number;
   vx: number;
+  vy: number;
+  damageScale: number;
   age: number;
   dead: boolean;
   spent?: boolean;
@@ -225,8 +228,10 @@ export function applyHit(
   a: AttackDef,
   srcX: number,
   hy: number,
+  projectileHit: { damageScale?: number; isAbility?: boolean } = {},
 ): boolean {
   if (def.state === "ko") return false;
+  const damageScale = projectileHit.damageScale ?? 1;
   const attackBonus = homeAdvantage(att.def.id, m.biome);
   const defenseBonus = homeAdvantage(def.def.id, m.biome);
   const gainMeter = (f: Fighter, amount: number, multiplier: number) => {
@@ -235,21 +240,24 @@ export function applyHit(
   const dir = def.x >= srcX ? 1 : -1;
   const guarding = (def.state === "block" || def.state === "blockstun") && def.facing === -dir;
   if (guarding) {
-    def.hp = Math.max(1, def.hp - a.chip);
+    def.hp = Math.max(1, def.hp - a.chip * damageScale);
     def.state = "blockstun";
     def.t = 0;
     def.stun = a.blockstun;
     def.vx = dir * a.knockback * 0.45 * def.def.knockbackTaken;
-    gainMeter(att, a.meterGain * 0.5, attackBonus?.meterMultiplier ?? 1);
-    gainMeter(def, a.meterGain * 0.4, defenseBonus?.meterMultiplier ?? 1);
+    gainMeter(att, a.meterGain * 0.5 * damageScale, attackBonus?.meterMultiplier ?? 1);
+    gainMeter(def, a.meterGain * 0.4 * damageScale, defenseBonus?.meterMultiplier ?? 1);
     fx(m, "block", def.x - dir * 28, hy, "#bfe6ff", 1);
     m.hitstop = 0.04;
     m.events.push("block");
     return true;
   }
-  const ability = a === att.def.attacks.special || a === att.def.attacks.ultimate;
+  const ability =
+    projectileHit.isAbility === true ||
+    a === att.def.attacks.special ||
+    a === att.def.attacks.ultimate;
   const damageMultiplier = ability ? (attackBonus?.abilityDamageMultiplier ?? 1) : 1;
-  def.hp = Math.max(0, def.hp - a.damage * damageMultiplier);
+  def.hp = Math.max(0, def.hp - a.damage * damageMultiplier * damageScale);
   def.state = "hitstun";
   def.t = 0;
   def.stun = a.hitstun;
@@ -257,8 +265,8 @@ export function applyHit(
   if (a.launch || def.y > 0) def.vy = a.launch ?? 380;
   def.flash = 1;
   def.atk = null;
-  gainMeter(att, a.meterGain, attackBonus?.meterMultiplier ?? 1);
-  gainMeter(def, a.meterGain * 0.6, defenseBonus?.meterMultiplier ?? 1);
+  gainMeter(att, a.meterGain * damageScale, attackBonus?.meterMultiplier ?? 1);
+  gainMeter(def, a.meterGain * 0.6 * damageScale, defenseBonus?.meterMultiplier ?? 1);
   const heavy = a.damage >= 9;
   fx(m, "spark", def.x - dir * 20, hy, att.def.colors.glow, heavy ? 1.6 : 1);
   m.hitstop = heavy ? 0.1 : 0.05;
@@ -334,16 +342,23 @@ function updateFighter(m: Match, i: 0 | 1, c: Controls, dt: number) {
       f.spawned = true;
       const p = a.projectile;
       const x = p.atTarget ? o.x : f.x + f.facing * 50;
-      m.projectiles.push({
-        owner: i,
-        def: p,
-        atk: a,
-        x,
-        y: p.y,
-        vx: f.facing * p.speed,
-        age: 0,
-        dead: false,
-      });
+      const count = Math.max(1, Math.floor(p.count ?? 1));
+      for (let index = 0; index < count; index++) {
+        const offset = index - (count - 1) / 2;
+        m.projectiles.push({
+          owner: i,
+          def: p,
+          atk: a,
+          atkKind: f.atkKind ?? "special",
+          x,
+          y: p.y + offset * (p.verticalSpacing ?? 0),
+          vx: f.facing * p.speed,
+          vy: (p.verticalSpeed ?? 0) + offset * (p.verticalSpread ?? 0),
+          damageScale: 1 / count,
+          age: 0,
+          dead: false,
+        });
+      }
     }
     if (a.box && !f.hit && f.atkT >= s && f.atkT < ae) {
       const box = attackBox(f, a.box);
@@ -429,6 +444,10 @@ function updateProjectiles(m: Match, dt: number) {
   for (const p of m.projectiles) {
     p.age += dt;
     p.x += p.vx * dt;
+    if (p.def.gravity !== undefined) {
+      p.y += p.vy * dt;
+      p.vy -= p.def.gravity * dt;
+    }
     if (p.age > p.def.life || p.x < -100 || p.x > WORLD_W + 100) p.dead = true;
     if (p.dead) continue;
     const target = m.fighters[p.owner === 0 ? 1 : 0];
@@ -443,6 +462,10 @@ function updateProjectiles(m: Match, dt: number) {
         p.atk,
         p.def.kind === "pillar" ? m.fighters[p.owner].x : p.x - p.vx * 0.05,
         (pb.y0 + Math.min(pb.y1, target.y + 120)) / 2,
+        {
+          damageScale: p.damageScale,
+          isAbility: p.atkKind === "special" || p.atkKind === "ultimate",
+        },
       );
       if (p.def.kind === "pillar") p.spent = true;
       else p.dead = true;

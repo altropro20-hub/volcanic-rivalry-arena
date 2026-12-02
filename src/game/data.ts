@@ -12,13 +12,18 @@ export interface Box {
 }
 
 export interface ProjectileDef {
-  kind: "bolt" | "firewave" | "pillar" | "ice" | "vine" | "pulse" | "shadow";
+  kind: "bolt" | "firewave" | "pillar" | "ice" | "vine" | "pulse" | "shadow" | "arrow";
   speed: number;
   w: number;
   h: number;
   y: number;
   life: number;
   atTarget?: boolean; // spawns under the opponent instead of at the hand
+  verticalSpeed?: number;
+  gravity?: number;
+  count?: number;
+  verticalSpread?: number;
+  verticalSpacing?: number;
 }
 
 export interface AttackDef {
@@ -330,30 +335,48 @@ export const FIGHTERS: Record<FighterId, FighterDef> = {
     blurb: "An ancient protector whose living armor answers every threat.",
     attacks: {
       light: {
-        name: "Briar Jab",
+        name: "Quickdraw Arrow",
         startup: 0.1,
-        active: 0.08,
-        recovery: 0.18,
+        active: 0.05,
+        recovery: 0.24,
         damage: 5,
         chip: 0.6,
         hitstun: 0.28,
         blockstun: 0.16,
         knockback: 205,
-        box: { x: 18, y: 94, w: 76, h: 34 },
         meterGain: 6,
+        projectile: {
+          kind: "arrow",
+          speed: 880,
+          w: 46,
+          h: 12,
+          y: 88,
+          life: 1.2,
+          verticalSpeed: 115,
+          gravity: 420,
+        },
       },
       heavy: {
-        name: "Rootbreaker",
-        startup: 0.24,
-        active: 0.12,
-        recovery: 0.36,
+        name: "Piercing Longshot",
+        startup: 0.25,
+        active: 0.05,
+        recovery: 0.38,
         damage: 12,
         chip: 1.8,
         hitstun: 0.48,
         blockstun: 0.28,
         knockback: 500,
-        box: { x: 15, y: 42, w: 112, h: 72 },
         meterGain: 12,
+        projectile: {
+          kind: "arrow",
+          speed: 760,
+          w: 70,
+          h: 16,
+          y: 102,
+          life: 1.4,
+          verticalSpeed: 160,
+          gravity: 470,
+        },
       },
       special: {
         name: "Vine Snare",
@@ -366,10 +389,19 @@ export const FIGHTERS: Record<FighterId, FighterDef> = {
         blockstun: 0.26,
         knockback: 330,
         meterGain: 8,
-        projectile: { kind: "vine", speed: 680, w: 88, h: 44, y: 55, life: 1.3 },
+        projectile: {
+          kind: "vine",
+          speed: 720,
+          w: 84,
+          h: 28,
+          y: 96,
+          life: 1.3,
+          verticalSpeed: 100,
+          gravity: 380,
+        },
       },
       ultimate: {
-        name: "WORLDROOT",
+        name: "VERDANT VOLLEY",
         startup: 0.42,
         active: 0.12,
         recovery: 0.68,
@@ -381,7 +413,19 @@ export const FIGHTERS: Record<FighterId, FighterDef> = {
         launch: 900,
         meterGain: 0,
         superFlash: true,
-        projectile: { kind: "pillar", speed: 0, w: 180, h: 390, y: 0, life: 0.8, atTarget: true },
+        projectile: {
+          kind: "vine",
+          speed: 820,
+          w: 116,
+          h: 42,
+          y: 98,
+          life: 1.3,
+          verticalSpeed: 130,
+          gravity: 420,
+          count: 5,
+          verticalSpread: 55,
+          verticalSpacing: 12,
+        },
       },
     },
   },

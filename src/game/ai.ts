@@ -70,7 +70,9 @@ export class CpuBrain {
           c[fwd] = true;
         }
       } else if (dist > 140) {
-        if (r < 0.7) c[fwd] = true;
+        const ranged = Boolean(f.def.attacks.heavy.projectile || f.def.attacks.light.projectile);
+        if (ranged && r < 0.26) c.heavy = true;
+        else if (r < 0.7) c[fwd] = true;
         else if (r < 0.82) {
           c.up = true;
           c[fwd] = true;
