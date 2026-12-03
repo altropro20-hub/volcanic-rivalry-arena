@@ -13,9 +13,17 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GameView } from "@/components/GameView";
+import { FighterPortrait } from "@/components/FighterPortrait";
 import type { Difficulty } from "@/game/ai";
 import { Sfx } from "@/game/audio";
-import { BIOMES, FIGHTERS, homeAdvantage, type BiomeId, type FighterId } from "@/game/data";
+import {
+  BIOMES,
+  FIGHTERS,
+  FIGHTER_IDS,
+  homeAdvantage,
+  type BiomeId,
+  type FighterId,
+} from "@/game/data";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -24,13 +32,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Play REALM CLASH in your browser: Kito the Storm Warrior vs Raku the Ember King across four selectable arenas.",
+          "Choose from six original fighters, pick your opponent, and battle across four distinct REALM CLASH arenas.",
       },
       { property: "og:title", content: "REALM CLASH — 2.5D Fantasy Fighter" },
       {
         property: "og:description",
         content:
-          "A browser fighting game for desktop and mobile. Lightning vs fire across four arenas, best of three.",
+          "A browser fighting game for desktop and mobile: six unique fighters, four arenas, and best-of-three combat.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -39,7 +47,7 @@ export const Route = createFileRoute("/")({
   component: App,
 });
 
-type Screen = "home" | "howto" | "settings" | "character" | "arena" | "game";
+type Screen = "home" | "howto" | "settings" | "character" | "opponent" | "arena" | "game";
 interface Settings {
   sound: boolean;
   difficulty: Difficulty;
@@ -47,9 +55,10 @@ interface Settings {
 }
 const sfx = new Sfx();
 
-function App() {
+export function App() {
   const [screen, setScreen] = useState<Screen>("home");
   const [pick, setPick] = useState<FighterId>("kito");
+  const [opponent, setOpponent] = useState<FighterId>("raku");
   const [arena, setArena] = useState<BiomeId>("volcanic");
   const [settings, setSettings] = useState<Settings>({
     sound: true,
@@ -80,11 +89,55 @@ function App() {
     setScreen(s);
   };
 
+  const fighterCard = (id: FighterId, role: "player" | "opponent") => {
+    const f = FIGHTERS[id];
+    const chosen = role === "player" ? pick === id : opponent === id;
+    const home = f.homeBiome ? BIOMES.find((biome) => biome.id === f.homeBiome)?.name : null;
+
+    return (
+      <Button
+        variant="ghost"
+        key={`${role}-${id}`}
+        className={`fighter-card ${id} ${chosen ? "selected" : ""}`}
+        aria-pressed={chosen}
+        aria-label={`Choose ${f.name} as ${role === "player" ? "your fighter" : "your opponent"}`}
+        onClick={() => {
+          if (role === "player") {
+            setPick(id);
+            go("opponent");
+          } else {
+            setOpponent(id);
+            go("home");
+          }
+        }}
+      >
+        <span className="fighter-card-content">
+          <FighterPortrait fighter={id} size="medium" />
+          <span className="fighter-card-copy">
+            <span className="card-heading">
+              {f.name} {chosen && <Check aria-label="Selected" />}
+            </span>
+            <span className="fighter-card-title">{f.title}</span>
+          </span>
+        </span>
+        <span className="fighter-card-blurb">{f.blurb}</span>
+        <span className="fighter-card-home">Home: {home ?? "Unassigned"}</span>
+        {f.homeAdvantage ? (
+          <span className={`home-bonus fighter-card-bonus ${chosen && arena === f.homeBiome ? "active" : ""}`}>
+            {arena === f.homeBiome ? "HOME ADVANTAGE · ACTIVE" : "HOME ADVANTAGE"} · {f.homeAdvantage.description}
+          </span>
+        ) : (
+          <span className="fighter-card-home">No active home advantage.</span>
+        )}
+      </Button>
+    );
+  };
+
   if (screen === "game")
     return (
       <GameView
         p1={pick}
-        p2={pick === "kito" ? "raku" : "kito"}
+        p2={opponent}
         biome={arena}
         difficulty={settings.difficulty}
         sfx={sfx}
@@ -101,9 +154,18 @@ function App() {
           <p className="eyebrow">Four Realms · One Champion</p>
           <h1 className="title-xl">REALM CLASH</h1>
           <div className="selection-summary" aria-live="polite">
-            <p>
-              {FIGHTERS[pick].name} <span aria-hidden="true">·</span> {selectedArena?.name}
-            </p>
+            <div className="selection-versus">
+              <div className="selection-side">
+                <FighterPortrait fighter={pick} size="small" />
+                <span><small>YOU</small><b>{FIGHTERS[pick].name}</b></span>
+              </div>
+              <span className="versus-mark">VS</span>
+              <div className="selection-side">
+                <FighterPortrait fighter={opponent} size="small" />
+                <span><small>CPU</small><b>{FIGHTERS[opponent].name}</b></span>
+              </div>
+            </div>
+            <p className="selection-arena">{selectedArena?.name}</p>
             {bonus && (
               <p className="home-bonus">
                 <Zap aria-hidden="true" /> HOME ADVANTAGE — {bonus.description}
@@ -223,48 +285,25 @@ function App() {
       )}
       {screen === "character" && (
         <>
-          <h2 className="title-lg">Choose Your Character</h2>
-          <div className="grid gap-3 sm:grid-cols-2 max-w-xl w-full">
-            {(Object.keys(FIGHTERS) as FighterId[]).map((id) => {
-              const f = FIGHTERS[id];
-              return (
-                <Button
-                  variant="ghost"
-                  key={id}
-                  className={`fighter-card ${id} ${pick === id ? "selected" : ""}`}
-                  aria-pressed={pick === id}
-                  aria-label={`${f.name}, ${f.title}`}
-                  onClick={() => {
-                    setPick(id);
-                    go("home");
-                  }}
-                >
-                  <span className="card-heading">
-                    {id === "kito" ? <Zap /> : <Flame />} {f.name}{" "}
-                    {pick === id && <Check aria-label="Selected" />}
-                  </span>
-                  <span>{f.title}</span>
-                  <span className="text-xs text-muted-foreground">
-                    Home: {f.homeBiome ? (BIOMES.find((b) => b.id === f.homeBiome)?.name ?? "Unknown") : "Unassigned"}
-                  </span>
-                  {f.homeAdvantage ? (
-                    <>
-                      <span className="home-bonus text-xs">
-                        {arena === f.homeBiome ? "HOME ADVANTAGE · ACTIVE" : "HOME ADVANTAGE"}
-                      </span>
-                      <span className="text-xs text-muted-foreground">{f.homeAdvantage.description}</span>
-                    </>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">
-                      No home advantage until the Shadow Realm is available.
-                    </span>
-                  )}
-                </Button>
-              );
-            })}
+          <p className="eyebrow">Step 1 of 2</p>
+          <h2 className="title-lg">Choose Your Fighter</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-w-3xl w-full">
+            {FIGHTER_IDS.map((id) => fighterCard(id, "player"))}
           </div>
           <Button variant="ghost" className="menu-btn" onClick={() => go("home")}>
             <ArrowLeft /> BACK
+          </Button>
+        </>
+      )}
+      {screen === "opponent" && (
+        <>
+          <p className="eyebrow">Step 2 of 2 · {FIGHTERS[pick].name} selected</p>
+          <h2 className="title-lg">Choose Your Opponent</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-w-3xl w-full">
+            {FIGHTER_IDS.map((id) => fighterCard(id, "opponent"))}
+          </div>
+          <Button variant="ghost" className="menu-btn" onClick={() => go("character")}>
+            <ArrowLeft /> BACK TO FIGHTER
           </Button>
         </>
       )}

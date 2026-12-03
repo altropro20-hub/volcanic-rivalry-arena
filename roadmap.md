@@ -4,5 +4,6 @@
 - [x] Focused rule tests and desktop/mobile navigation checks; report verification limits.
 
 # Approved roster expansion
-- [ ] Add four original fighters, portraits, combat and CPU support without changing existing defaults.
-- [ ] Verify roster navigation, combat and home advantages; report limits.
+- [ ] Finish two-step fighter/opponent selection and distinct pixel-art portraits for all six fighters.
+- [ ] Give every fighter distinct combat silhouettes, attack animation cues and projectile visuals; Thorn uses arcing bow shots.
+- [ ] Verify selection persistence, chosen matchups, player/CPU combat, home bonuses and mobile layout; report limits.
