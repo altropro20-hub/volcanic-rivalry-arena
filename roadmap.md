@@ -4,6 +4,6 @@
 - [x] Focused rule tests and desktop/mobile navigation checks; report verification limits.
 
 # Approved roster expansion
-- [ ] Finish two-step fighter/opponent selection and distinct pixel-art portraits for all six fighters.
-- [ ] Give every fighter distinct combat silhouettes, attack animation cues and projectile visuals; Thorn uses arcing bow shots.
-- [ ] Verify selection persistence, chosen matchups, player/CPU combat, home bonuses and mobile layout; report limits.
+- [ ] Rebuild the six existing fighters in the shared reference-inspired pixel-art style while preserving their identities.
+- [ ] Add Skull Face as a selectable seventh fighter with animated underworld ghost attacks for player and CPU.
+- [ ] Verify roster selection, ghost combat, home bonuses, and mobile layouts; report checks and limits.
