@@ -1,7 +1,7 @@
 // Content registry: fighters and biomes. Pure data, no React / DOM.
 export type AttackKind = "light" | "heavy" | "special" | "ultimate";
 export type BiomeId = "volcanic" | "frozen" | "jungle" | "cyber";
-export const FIGHTER_IDS = ["kito", "raku", "vexa", "thorn", "z3ro", "nyx"] as const;
+export const FIGHTER_IDS = ["kito", "raku", "vexa", "thorn", "z3ro", "nyx", "skullface"] as const;
 export type FighterId = (typeof FIGHTER_IDS)[number];
 
 export interface Box {
@@ -12,7 +12,7 @@ export interface Box {
 }
 
 export interface ProjectileDef {
-  kind: "bolt" | "firewave" | "pillar" | "ice" | "vine" | "pulse" | "shadow" | "arrow";
+  kind: "bolt" | "firewave" | "pillar" | "ice" | "vine" | "pulse" | "shadow" | "arrow" | "ghost";
   speed: number;
   w: number;
   h: number;
@@ -584,6 +584,103 @@ export const FIGHTERS: Record<FighterId, FighterDef> = {
         meterGain: 0,
         superFlash: true,
         projectile: { kind: "pillar", speed: 0, w: 174, h: 400, y: 0, life: 0.82, atTarget: true },
+      },
+    },
+  },
+  skullface: {
+    id: "skullface",
+    name: "SKULL FACE",
+    title: "The Underworld Summoner",
+    colors: {
+      primary: "#8b4b50",
+      secondary: "#f0d8ad",
+      glow: "#48cfff",
+      dark: "#171923",
+      skin: "#c2a77e",
+    },
+    build: "power",
+    maxHp: 104,
+    walkSpeed: 255,
+    jumpVel: 960,
+    knockbackTaken: 0.95,
+    homeBiome: null,
+    homeAdvantage: null,
+    blurb: "A flame-crowned revenant who calls lost souls up from the underworld.",
+    attacks: {
+      light: {
+        name: "Bone Clutch",
+        startup: 0.09,
+        active: 0.08,
+        recovery: 0.17,
+        damage: 5,
+        chip: 0.6,
+        hitstun: 0.3,
+        blockstun: 0.16,
+        knockback: 195,
+        box: { x: 15, y: 91, w: 78, h: 34 },
+        meterGain: 6,
+      },
+      heavy: {
+        name: "Gravebreaker",
+        startup: 0.24,
+        active: 0.1,
+        recovery: 0.36,
+        damage: 11,
+        chip: 1.8,
+        hitstun: 0.48,
+        blockstun: 0.27,
+        knockback: 440,
+        box: { x: 12, y: 48, w: 110, h: 62 },
+        meterGain: 11,
+      },
+      special: {
+        name: "WRAITH CALL",
+        startup: 0.28,
+        active: 0.06,
+        recovery: 0.43,
+        damage: 9,
+        chip: 2.2,
+        hitstun: 0.46,
+        blockstun: 0.25,
+        knockback: 330,
+        meterGain: 8,
+        projectile: {
+          kind: "ghost",
+          speed: 700,
+          w: 54,
+          h: 62,
+          y: 10,
+          life: 1.3,
+          verticalSpeed: 180,
+          gravity: 260,
+        },
+      },
+      ultimate: {
+        name: "UNDERWORLD LEGION",
+        startup: 0.42,
+        active: 0.1,
+        recovery: 0.65,
+        damage: 30,
+        chip: 6,
+        hitstun: 1.05,
+        blockstun: 0.5,
+        knockback: 380,
+        launch: 800,
+        meterGain: 0,
+        superFlash: true,
+        projectile: {
+          kind: "ghost",
+          speed: 850,
+          w: 58,
+          h: 68,
+          y: 8,
+          life: 1.15,
+          verticalSpeed: 175,
+          gravity: 250,
+          count: 3,
+          verticalSpread: 45,
+          verticalSpacing: 8,
+        },
       },
     },
   },
