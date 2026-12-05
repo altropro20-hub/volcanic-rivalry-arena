@@ -1,6 +1,6 @@
 // Canvas 2D renderer for arenas (volcanic inline, others in arenas.ts), fighters, effects and HUD.
 import { drawArenaBg, drawArenaFx } from "./arenas";
-import { ULT_COST, type BiomeId } from "./data";
+import { ULT_COST, type BiomeId, type FighterDef } from "./data";
 import { ROUNDS_TO_WIN, WORLD_W, type Fighter, type Match, type Projectile } from "./sim";
 
 interface Ember {
@@ -10,11 +10,11 @@ interface Ember {
   r: number;
   p: number;
 }
-type V = [number, number];
-
 export class Renderer {
   private ctx: CanvasRenderingContext2D;
   private bg: HTMLCanvasElement;
+  private spriteCanvas: HTMLCanvasElement;
+  private spriteCtx: CanvasRenderingContext2D | null;
   private W = 0;
   private H = 0;
   private dpr = 1;
@@ -30,6 +30,10 @@ export class Renderer {
   ) {
     this.ctx = canvas.getContext("2d")!;
     this.bg = document.createElement("canvas");
+    this.spriteCanvas = document.createElement("canvas");
+    this.spriteCanvas.width = 64;
+    this.spriteCanvas.height = 96;
+    this.spriteCtx = this.spriteCanvas.getContext("2d");
     for (let i = 0; i < 70; i++)
       this.embers.push({
         x: Math.random(),
@@ -315,12 +319,14 @@ export class Renderer {
       c.fillStyle = `rgba(0,0,0,${Math.min(0.55, m.superT)})`;
       c.fillRect(-20, -20, W + 40, H + 40);
     }
-    for (const p of m.projectiles) if (p.def.kind === "pillar") this.drawProjectile(c, p, t);
+    for (const p of m.projectiles)
+      if (p.def.kind === "pillar") this.drawProjectile(c, p, t, m.fighters[p.owner].def.colors);
     const order = [...m.fighters].sort(
       (a, b) => (a.state === "attack" ? 1 : 0) - (b.state === "attack" ? 1 : 0),
     );
     for (const f of order) this.drawFighter(c, f, t);
-    for (const p of m.projectiles) if (p.def.kind !== "pillar") this.drawProjectile(c, p, t);
+    for (const p of m.projectiles)
+      if (p.def.kind !== "pillar") this.drawProjectile(c, p, t, m.fighters[p.owner].def.colors);
     this.drawEffects(c, m);
     c.restore();
     if (m.flash > 0) {
@@ -363,7 +369,12 @@ export class Renderer {
     c.restore();
   }
 
-  private drawProjectile(c: CanvasRenderingContext2D, p: Projectile, t: number) {
+  private drawProjectile(
+    c: CanvasRenderingContext2D,
+    p: Projectile,
+    t: number,
+    colors: FighterDef["colors"],
+  ) {
     const s = this.s,
       x = this.sx(p.x),
       base = this.gy - p.y * s;
@@ -389,6 +400,101 @@ export class Renderer {
     } else if (p.def.kind === "firewave") {
       for (let i = 0; i < 4; i++)
         this.flame(c, x + (i - 1.5) * 20 * s, base, (26 - Math.abs(i - 1.5) * 4) * s, t * 1.5 + i);
+    } else if (p.def.kind === "arrow") {
+      c.save();
+      c.translate(x, base - (p.def.h * s) / 2);
+      c.rotate(Math.atan2(-p.vy, p.vx));
+      const w = Math.max(20, p.def.w * s);
+      c.fillStyle = "#60402a";
+      c.fillRect(-w / 2, -Math.max(1, s), w * 0.78, Math.max(2, 2 * s));
+      c.fillStyle = colors.secondary;
+      c.fillRect(w * 0.25, -Math.max(2, 2 * s), Math.max(5, 6 * s), Math.max(4, 4 * s));
+      c.fillStyle = colors.glow;
+      c.beginPath();
+      c.moveTo(w / 2, 0);
+      c.lineTo(w * 0.28, -Math.max(4, 5 * s));
+      c.lineTo(w * 0.3, Math.max(4, 5 * s));
+      c.closePath();
+      c.fill();
+      c.restore();
+    } else if (p.def.kind === "ice") {
+      const cy = base - (p.def.h * s) / 2;
+      c.save();
+      c.translate(x, cy);
+      c.rotate(Math.atan2(-p.vy, p.vx));
+      c.fillStyle = colors.dark;
+      c.beginPath();
+      c.moveTo(-p.def.w * s * 0.42, 0);
+      c.lineTo(-p.def.w * s * 0.08, -p.def.h * s * 0.55);
+      c.lineTo(p.def.w * s * 0.5, 0);
+      c.lineTo(-p.def.w * s * 0.08, p.def.h * s * 0.55);
+      c.closePath();
+      c.fill();
+      c.fillStyle = colors.glow;
+      c.beginPath();
+      c.moveTo(-p.def.w * s * 0.32, 0);
+      c.lineTo(-p.def.w * s * 0.04, -p.def.h * s * 0.36);
+      c.lineTo(p.def.w * s * 0.35, 0);
+      c.lineTo(-p.def.w * s * 0.04, p.def.h * s * 0.22);
+      c.closePath();
+      c.fill();
+      c.restore();
+    } else if (p.def.kind === "vine") {
+      const cy = base - (p.def.h * s) / 2;
+      c.save();
+      c.translate(x, cy);
+      c.rotate(Math.atan2(-p.vy, p.vx));
+      c.strokeStyle = colors.dark;
+      c.lineWidth = Math.max(3, 5 * s);
+      c.beginPath();
+      c.moveTo(-p.def.w * s * 0.5, 0);
+      c.lineTo(-p.def.w * s * 0.18, -3 * s);
+      c.lineTo(p.def.w * s * 0.08, 3 * s);
+      c.lineTo(p.def.w * s * 0.5, 0);
+      c.stroke();
+      c.fillStyle = colors.glow;
+      for (const leaf of [-1, 1]) {
+        c.fillRect(-p.def.w * s * 0.2, leaf * 5 * s, 9 * s, 5 * s);
+        c.fillRect(p.def.w * s * 0.2, -leaf * 5 * s, 8 * s, 5 * s);
+      }
+      c.restore();
+    } else if (p.def.kind === "pulse") {
+      const cy = base - (p.def.h * s) / 2;
+      c.save();
+      c.translate(x, cy);
+      c.rotate(t * 7 * Math.sign(p.vx || 1));
+      c.fillStyle = colors.dark;
+      c.beginPath();
+      c.moveTo(0, -p.def.h * s * 0.8);
+      c.lineTo(p.def.w * s * 0.42, 0);
+      c.lineTo(0, p.def.h * s * 0.8);
+      c.lineTo(-p.def.w * s * 0.42, 0);
+      c.closePath();
+      c.fill();
+      c.fillStyle = colors.glow;
+      c.fillRect(-3 * s, -p.def.h * s * 0.42, 6 * s, p.def.h * s * 0.84);
+      c.fillRect(-p.def.w * s * 0.24, -2 * s, p.def.w * s * 0.48, 4 * s);
+      c.restore();
+    } else if (p.def.kind === "shadow") {
+      const cy = base - (p.def.h * s) / 2;
+      c.save();
+      c.translate(x, cy);
+      c.scale(Math.sign(p.vx || 1), 1);
+      c.fillStyle = colors.dark;
+      c.beginPath();
+      c.moveTo(-p.def.w * s * 0.48, 5 * s);
+      c.lineTo(-p.def.w * s * 0.12, -p.def.h * s * 0.58);
+      c.lineTo(p.def.w * s * 0.5, -p.def.h * s * 0.3);
+      c.lineTo(p.def.w * s * 0.18, 0);
+      c.lineTo(p.def.w * s * 0.44, p.def.h * s * 0.4);
+      c.lineTo(-p.def.w * s * 0.18, p.def.h * s * 0.52);
+      c.closePath();
+      c.fill();
+      c.fillStyle = colors.glow;
+      c.fillRect(-p.def.w * s * 0.24, -2 * s, p.def.w * s * 0.55, 3 * s);
+      c.restore();
+    } else if (p.def.kind === "ghost") {
+      this.drawGhost(c, x, base - (p.def.h * s) / 2, p.def.w * s, p.def.h * s, colors.glow, t, p.age);
     } else {
       const k = Math.min(1, p.age / 0.12),
         w = p.def.w * s,
@@ -454,323 +560,246 @@ export class Renderer {
     const s = this.s,
       x = this.sx(f.x),
       y = this.gy - f.y * s;
-    const power = f.def.build === "power";
-    const col = f.def.colors;
     // Shadow
     c.fillStyle = "rgba(0,0,0,0.5)";
     c.beginPath();
     c.ellipse(x, this.gy + 4 * s, (40 - Math.min(30, f.y * 0.1)) * s, 8 * s, 0, 0, Math.PI * 2);
     c.fill();
-
-    const P = this.pose(f, t);
+    const sprite = this.spriteCtx;
+    if (!sprite) return;
+    this.paintFighterSprite(sprite, f, t);
     c.save();
     c.translate(x, y);
-    c.scale(f.facing * s * (power ? 1.12 : 1), s * (power ? 1.08 : 1));
+    c.scale(f.facing * s * 1.9, s * 1.9);
     if (f.state === "ko") {
       const k = Math.min(1, f.t * 3);
-      c.rotate(-k * 1.45);
+      c.rotate(-k * 0.9);
     }
-    const white = f.flash > 0.4;
-    const L = (v: V): V => [v[0], -v[1]];
-    const limb = (
-      from: V,
-      a1: number,
-      l1: number,
-      a2: number,
-      l2: number,
-      w: number,
-      color: string,
-      endColor?: string,
-    ) => {
-      const k: V = [from[0] + Math.cos(a1) * l1, from[1] + Math.sin(a1) * l1];
-      const e: V = [k[0] + Math.cos(a2) * l2, k[1] + Math.sin(a2) * l2];
-      c.strokeStyle = white ? "#fff" : color;
-      c.lineWidth = w;
-      c.lineCap = "round";
-      c.lineJoin = "round";
-      c.beginPath();
-      c.moveTo(...L(from));
-      c.lineTo(...L(k));
-      c.lineTo(...L(e));
-      c.stroke();
-      if (endColor) {
-        c.fillStyle = white ? "#fff" : endColor;
-        c.beginPath();
-        c.arc(...L(e), w * 0.6, 0, Math.PI * 2);
-        c.fill();
-      }
-      return e;
-    };
-    const hip: V = [0, P.hip];
-    const sh: V = [Math.sin(P.lean) * 50, P.hip + Math.cos(P.lean) * 50];
-    const head: V = [sh[0] + Math.sin(P.lean) * 20, sh[1] + Math.cos(P.lean) * 20];
-    const tw = power ? 30 : 22;
-    const pants = power ? "#2a0d08" : col.dark;
-    const skin = col.skin;
-
-    // Back limbs
-    limb(hip, P.legB[0], 40, P.legB[1], 40, power ? 15 : 12, shade(pants), "#140a08");
-    limb(
-      sh,
-      P.armB[0],
-      26,
-      P.armB[1],
-      24,
-      power ? 13 : 10,
-      shade(power ? skin : col.dark),
-      shade(skin),
-    );
-
-    // Kito scarf (behind torso)
-    if (!power) {
-      c.strokeStyle = white ? "#fff" : col.primary;
-      c.lineWidth = 6;
-      c.lineCap = "round";
-      c.beginPath();
-      c.moveTo(...L([sh[0], sh[1] + 4]));
-      const wave = Math.sin(t * 8) * 8;
-      c.bezierCurveTo(
-        ...L([sh[0] - 25, sh[1] + 10 + wave]),
-        ...L([sh[0] - 45, sh[1] - 5 - wave]),
-        ...L([sh[0] - 65, sh[1] + wave]),
-      );
-      c.stroke();
-    }
-    // Raku dreadlocks (behind head)
-    if (power) {
-      c.strokeStyle = white ? "#fff" : "#1a0e08";
-      c.lineWidth = 4;
-      for (let i = 0; i < 6; i++) {
-        const sway = Math.sin(t * 4 + i) * 4;
-        c.beginPath();
-        c.moveTo(...L([head[0] - 4 - i * 2, head[1] + 6]));
-        c.quadraticCurveTo(
-          ...L([head[0] - 14 - i * 3 + sway, head[1] - 10]),
-          ...L([head[0] - 12 - i * 4 + sway, head[1] - 34 + i * 2]),
-        );
-        c.stroke();
-        c.fillStyle = col.secondary;
-        c.beginPath();
-        c.arc(...L([head[0] - 12 - i * 4 + sway, head[1] - 34 + i * 2]), 2, 0, Math.PI * 2);
-        c.fill();
-      }
-    }
-    // Torso
-    c.strokeStyle = white ? "#fff" : power ? col.dark : col.dark;
-    c.lineWidth = tw;
-    c.lineCap = "round";
-    c.beginPath();
-    c.moveTo(...L(hip));
-    c.lineTo(...L(sh));
-    c.stroke();
-    if (power) {
-      // Bare chest + armor plate and belt
-      c.strokeStyle = white ? "#fff" : skin;
-      c.lineWidth = tw - 10;
-      c.beginPath();
-      c.moveTo(...L([hip[0] + Math.sin(P.lean) * 14, hip[1] + 14]));
-      c.lineTo(...L([sh[0], sh[1] - 4]));
-      c.stroke();
-      c.fillStyle = white ? "#fff" : col.primary;
-      c.beginPath();
-      c.arc(...L([sh[0] - 6, sh[1] - 2]), 14, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = col.secondary;
-      c.fillRect(hip[0] - 16, -(hip[1] + 6), 32, 7);
-    } else {
-      c.strokeStyle = white ? "#fff" : col.secondary;
-      c.lineWidth = 4;
-      c.beginPath();
-      c.moveTo(...L([hip[0] - 6, hip[1] + 4]));
-      c.lineTo(...L([sh[0] + 8, sh[1] - 6]));
-      c.stroke();
-      c.fillStyle = col.primary;
-      c.fillRect(hip[0] - 12, -(hip[1] + 5), 24, 6);
-    }
-    // Head
-    c.fillStyle = white ? "#fff" : power ? skin : col.secondary;
-    c.beginPath();
-    c.arc(...L(head), power ? 15 : 13, 0, Math.PI * 2);
-    c.fill();
-    if (power) {
-      c.fillStyle = "#ffd25a";
-      c.beginPath();
-      const hx = head[0],
-        hy = -(head[1] + 10);
-      c.moveTo(hx - 13, hy);
-      c.lineTo(hx - 10, hy - 12);
-      c.lineTo(hx - 4, hy - 4);
-      c.lineTo(hx + 1, hy - 15);
-      c.lineTo(hx + 6, hy - 4);
-      c.lineTo(hx + 12, hy - 11);
-      c.lineTo(hx + 14, hy);
-      c.fill();
-      c.fillStyle = "#ffb020";
-      c.fillRect(head[0] + 4, -(head[1] + 3), 8, 3);
-      c.fillStyle = "#1a0e08";
-      c.fillRect(head[0] - 2, -(head[1] - 9), 14, 4); // beard
-    } else {
-      c.fillStyle = col.primary;
-      c.beginPath();
-      c.moveTo(head[0] - 2, -(head[1] + 4));
-      c.lineTo(head[0] + 14, -(head[1] + 2));
-      c.lineTo(head[0] + 13, -(head[1] - 3));
-      c.lineTo(head[0] - 2, -(head[1] - 1));
-      c.fill();
-      c.fillStyle = "#e9f8ff";
-      c.fillRect(head[0] + 6, -(head[1] + 2), 6, 2);
-      c.strokeStyle = col.primary;
-      c.lineWidth = 2;
-      c.beginPath();
-      c.moveTo(head[0] - 6, -(head[1] + 12));
-      c.lineTo(head[0] - 2, -(head[1] + 5));
-      c.lineTo(head[0] - 8, -(head[1] + 2));
-      c.stroke();
-    }
-    // Front limbs
-    limb(hip, P.legF[0], 40, P.legF[1], 40, power ? 15 : 12, pants, "#1a0f0a");
-    const fist = limb(
-      sh,
-      P.armF[0],
-      26,
-      P.armF[1],
-      24,
-      power ? 13 : 10,
-      power ? skin : col.dark,
-      skin,
-    );
-    // Elemental fist glow
-    const charged = f.state === "attack" || f.meter >= ULT_COST;
-    if (charged) {
-      const r = (f.state === "attack" ? 16 : 9) + Math.sin(t * 20) * 3;
-      const g = c.createRadialGradient(...L(fist), 0, ...L(fist), r);
-      g.addColorStop(0, "rgba(255,255,255,0.9)");
-      g.addColorStop(0.4, col.glow);
-      g.addColorStop(1, "rgba(0,0,0,0)");
-      c.fillStyle = g;
-      c.beginPath();
-      c.arc(...L(fist), r, 0, Math.PI * 2);
-      c.fill();
-    }
-    if (f.atkKind === "ultimate" && !power) {
-      c.strokeStyle = col.glow;
-      c.lineWidth = 2;
-      for (let i = 0; i < 3; i++) {
-        c.beginPath();
-        c.moveTo(-60, -(40 + i * 40));
-        for (let k = 1; k <= 5; k++)
-          c.lineTo(-60 - k * 18, -(40 + i * 40 + (Math.random() - 0.5) * 24));
-        c.stroke();
-      }
-    }
+    c.imageSmoothingEnabled = false;
+    c.drawImage(this.spriteCanvas, -32, -96, 64, 96);
     c.restore();
   }
 
-  private pose(f: Fighter, t: number) {
-    const D = -Math.PI / 2;
-    type Pair = [number, number];
-    const P: { hip: number; lean: number; armF: Pair; armB: Pair; legF: Pair; legB: Pair } = {
-      hip: 76,
-      lean: 0.08,
-      armF: [-0.5, 1.0],
-      armB: [-0.8, 0.7],
-      legF: [D + 0.3, D + 0.1],
-      legB: [D - 0.3, D - 0.4],
+  private paintFighterSprite(p: CanvasRenderingContext2D, f: Fighter, t: number) {
+    const { colors: col, id } = f.def;
+    const flash = f.flash > 0.35;
+    const fill = (color: string) => (flash ? "#fff8df" : color);
+    const rect = (x: number, y: number, w: number, h: number, color: string) => {
+      p.fillStyle = fill(color);
+      p.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
     };
-    const bob = Math.sin(t * 5 + f.side) * 2;
-    switch (f.state) {
-      case "idle":
-        P.hip += bob;
-        P.armF[1] += bob * 0.03;
-        break;
-      case "walk": {
-        const w = Math.sin(f.t * 12);
-        P.legF = [D + w * 0.45, D + w * 0.45 - 0.2];
-        P.legB = [D - w * 0.45, D - w * 0.45 - 0.2];
-        P.hip += Math.abs(w) * 2;
-        break;
+    const polygon = (points: [number, number][], color: string) => {
+      p.fillStyle = fill(color);
+      p.beginPath();
+      p.moveTo(points[0]?.[0] ?? 0, points[0]?.[1] ?? 0);
+      for (const [px, py] of points.slice(1)) p.lineTo(px, py);
+      p.closePath();
+      p.fill();
+    };
+    const crouching = f.state === "crouch";
+    const walking = f.state === "walk";
+    const jumping = f.state === "jump";
+    const step = walking ? Math.round(Math.sin(f.t * 12) * 3) : jumping ? -2 : 0;
+    const bob = f.state === "idle" ? Math.round(Math.sin(t * 5 + f.side) * 1.5) : 0;
+    const bodyY = (crouching ? 6 : 0) + bob;
+    const attacking = f.state === "attack";
+    const attackReach = attacking ? (f.atkT < (f.atk?.startup ?? 0) ? 1 : 7) : 0;
+    const frontHandY = f.state === "block" || f.state === "blockstun" ? 40 : 47 + bodyY;
+
+    p.clearRect(0, 0, 64, 96);
+    p.imageSmoothingEnabled = false;
+
+    // Trailing hood and tattered mantle give the whole roster a shared dark-fantasy silhouette.
+    polygon([[17, 26 + bodyY], [29, 24 + bodyY], [24, 43 + bodyY], [19, 62 + bodyY], [11, 67 + bodyY], [14, 49 + bodyY], [9, 38 + bodyY]], col.dark);
+    polygon([[15, 43 + bodyY], [22, 47 + bodyY], [16, 57 + bodyY], [12, 62 + bodyY]], col.primary);
+    rect(17, 64 + bodyY, 8, 24, col.dark);
+    rect(31 + step, 64 + bodyY, 9, 24, col.dark);
+    rect(15, 84 + bodyY, 13, 7, col.secondary);
+    rect(29 + step, 84 + bodyY, 14, 7, col.secondary);
+    rect(14, 90 + bodyY, 16, 3, col.dark);
+    rect(28 + step, 90 + bodyY, 17, 3, col.dark);
+    rect(19, 69 + bodyY, 7, 4, col.primary);
+    rect(33 + step, 69 + bodyY, 6, 4, col.primary);
+
+    // Back gear and shoulder plates are shaded in stepped blocks, not smooth vector strokes.
+    rect(13, 35 + bodyY, 12, 9, col.dark);
+    rect(14, 35 + bodyY, 8, 3, col.secondary);
+    polygon([[20, 31 + bodyY], [37, 29 + bodyY], [45, 37 + bodyY], [41, 58 + bodyY], [23, 63 + bodyY], [17, 53 + bodyY]], col.dark);
+    polygon([[23, 33 + bodyY], [37, 32 + bodyY], [41, 39 + bodyY], [37, 56 + bodyY], [24, 59 + bodyY], [20, 51 + bodyY]], col.primary);
+    rect(24, 37 + bodyY, 13, 3, col.secondary);
+    rect(22, 43 + bodyY, 17, 3, col.dark);
+    rect(24, 49 + bodyY, 13, 3, col.secondary);
+    rect(23, 57 + bodyY, 18, 5, col.dark);
+    rect(22, 60 + bodyY, 20, 4, col.secondary);
+    rect(27, 60 + bodyY, 4, 4, col.primary);
+    rect(37, 61 + bodyY, 3, 4, col.glow);
+
+    // A compact arm pose shifts on attack, guard, and recovery frames.
+    rect(37, 36 + bodyY, 9, 8, col.dark);
+    rect(40, 39 + bodyY, 8 + attackReach, 7, col.primary);
+    rect(43 + attackReach, frontHandY, 10, 8, col.dark);
+    rect(46 + attackReach, frontHandY + 1, 8, 5, col.secondary);
+    rect(35, 43 + bodyY, 6, 8, col.secondary);
+    rect(34, 50 + bodyY, 7, 5, col.primary);
+
+    // Every fighter keeps a signature headpiece, face treatment, and weapon or elemental mark.
+    if (id === "kito") {
+      polygon([[16, 26 + bodyY], [12, 17 + bodyY], [17, 8 + bodyY], [30, 4 + bodyY], [42, 10 + bodyY], [47, 21 + bodyY], [40, 30 + bodyY]], col.primary);
+      polygon([[22, 16 + bodyY], [36, 15 + bodyY], [42, 21 + bodyY], [37, 28 + bodyY], [23, 27 + bodyY]], col.dark);
+      rect(28, 20 + bodyY, 10, 3, col.glow);
+      rect(29, 21 + bodyY, 5, 2, col.secondary);
+      polygon([[19, 30 + bodyY], [8, 35 + bodyY], [1, 34 + bodyY], [9, 42 + bodyY], [17, 40 + bodyY], [12, 48 + bodyY], [22, 43 + bodyY]], col.secondary);
+      polygon([[40, 39 + bodyY], [47, 37 + bodyY], [54, 41 + bodyY], [47, 44 + bodyY]], col.glow);
+      if (attacking || f.meter >= ULT_COST) {
+        rect(53 + attackReach, frontHandY - 5, 3, 3, col.glow);
+        rect(57 + attackReach, frontHandY - 1, 3, 3, col.secondary);
       }
-      case "crouch":
-        P.hip = 46;
-        P.lean = 0.35;
-        P.legF = [-0.3, D - 0.6];
-        P.legB = [D - 0.9, D + 0.3];
-        break;
-      case "jump":
-        P.legF = [-0.5, D - 0.4];
-        P.legB = [D - 0.2, -2.6];
-        P.armF = [0.4, 1.2];
-        break;
-      case "block":
-        P.lean = -0.05;
-        P.armF = [-0.1, 1.55];
-        P.armB = [-0.3, 1.45];
-        break;
-      case "hitstun":
-      case "blockstun":
-        P.lean = f.state === "hitstun" ? -0.4 : -0.12;
-        P.armF = [-2.2, -2.5];
-        P.armB = [-2.6, -2.8];
-        if (f.state === "blockstun") {
-          P.armF = [-0.1, 1.55];
-          P.armB = [-0.3, 1.45];
-        }
-        break;
-      case "ko":
-        P.lean = -0.3;
-        P.armF = [-2.6, -2.9];
-        P.armB = [2.6, 2.4];
-        break;
-      case "win":
-        P.armF = [1.3, 1.5];
-        P.armB = [-1.6, -1.3];
-        P.hip += bob;
-        break;
-      case "attack": {
-        const a = f.atk!;
-        const p =
-          f.atkT < a.startup
-            ? -(1 - f.atkT / a.startup)
-            : f.atkT < a.startup + a.active
-              ? 1
-              : Math.max(0, 1 - (f.atkT - a.startup - a.active) / a.recovery);
-        const ext = Math.max(0, p),
-          wind = Math.max(0, -p);
-        const power = f.def.build === "power";
-        if (f.atkKind === "light") {
-          P.armF = [-0.5 + ext * 0.55 - wind * 0.4, 1.0 - ext * 1.0];
-          P.lean = 0.08 + ext * 0.15;
-        } else if (f.atkKind === "heavy") {
-          if (power) {
-            P.armF = [1.4 - ext * 1.8 + wind * 0.3, 1.6 - ext * 2.0];
-            P.armB = [1.2 - ext * 1.5, 1.4 - ext * 1.8];
-            P.lean = -0.1 + ext * 0.4;
-          } else {
-            P.legF = [D + 0.3 + ext * 1.75, D + 0.1 + ext * 1.65];
-            P.lean = -0.1 - ext * 0.2;
-            P.armB = [-1.6, -1.2];
-          }
-        } else if (f.atkKind === "special") {
-          P.armF = [-0.1 + ext * 0.1 - wind, 0.1 * (1 - ext)];
-          P.armB = [-0.2 + ext * 0.1 - wind, 0.2 * (1 - ext)];
-          P.lean = 0.2 * ext;
-        } else {
-          if (power) {
-            P.armF = [1.4, 1.6];
-            P.armB = [1.7, 1.9];
-            P.lean = -0.15;
-            P.hip -= ext * 10;
-          } else {
-            P.lean = 0.6;
-            P.armF = [0, 0];
-            P.armB = [-2.8, -2.9];
-            P.legB = [D - 0.9, D - 1.2];
-          }
-        }
-        break;
+    } else if (id === "raku") {
+      for (let i = 0; i < 5; i++) {
+        const sway = Math.round(Math.sin(t * 4 + i) * 1.5);
+        rect(17 - i * 2 + sway, 19 + i % 2, 4, 17 + (i % 3) * 2, col.dark);
+        rect(17 - i * 2 + sway, 32 + (i % 3) * 2, 4, 3, col.secondary);
+      }
+      polygon([[18, 17 + bodyY], [20, 8 + bodyY], [25, 13 + bodyY], [30, 2 + bodyY], [34, 12 + bodyY], [42, 7 + bodyY], [44, 18 + bodyY]], col.secondary);
+      rect(21, 14 + bodyY, 20, 15, col.skin);
+      rect(21, 16 + bodyY, 20, 4, col.dark);
+      rect(24, 21 + bodyY, 4, 2, col.glow);
+      rect(35, 21 + bodyY, 4, 2, col.glow);
+      rect(27, 26 + bodyY, 12, 5, col.dark);
+      rect(20, 36 + bodyY, 6, 8, col.secondary);
+      if (attacking) {
+        rect(51 + attackReach, frontHandY - 3, 5, 4, col.glow);
+        rect(55 + attackReach, frontHandY - 7, 3, 4, col.primary);
+      }
+    } else if (id === "vexa") {
+      polygon([[15, 25 + bodyY], [16, 15 + bodyY], [22, 9 + bodyY], [37, 7 + bodyY], [45, 15 + bodyY], [42, 28 + bodyY]], col.primary);
+      polygon([[20, 17 + bodyY], [37, 16 + bodyY], [41, 23 + bodyY], [36, 29 + bodyY], [22, 28 + bodyY]], col.dark);
+      polygon([[17, 16 + bodyY], [22, 5 + bodyY], [27, 13 + bodyY], [31, 1 + bodyY], [35, 13 + bodyY], [42, 6 + bodyY], [45, 17 + bodyY]], col.secondary);
+      rect(25, 21 + bodyY, 5, 2, col.glow);
+      rect(35, 21 + bodyY, 5, 2, col.glow);
+      rect(41, 34 + bodyY, 6, 4, col.secondary);
+      rect(48, 31 + bodyY, 4, 5, col.glow);
+      if (attacking || f.meter >= ULT_COST) polygon([[52 + attackReach, 40], [57 + attackReach, 32], [61 + attackReach, 40], [57 + attackReach, 46]], col.glow);
+    } else if (id === "thorn") {
+      // Thorn's hood, shadowed face, leather layers, quiver, and tall recurve bow.
+      rect(10, 31 + bodyY, 8, 16, col.dark);
+      rect(11, 33 + bodyY, 4, 11, col.secondary);
+      rect(13, 39 + bodyY, 3, 5, col.glow);
+      polygon([[14, 27 + bodyY], [11, 17 + bodyY], [16, 8 + bodyY], [27, 4 + bodyY], [40, 9 + bodyY], [48, 21 + bodyY], [41, 30 + bodyY]], col.primary);
+      polygon([[21, 17 + bodyY], [37, 15 + bodyY], [43, 22 + bodyY], [37, 29 + bodyY], [23, 28 + bodyY]], col.dark);
+      rect(29, 21 + bodyY, 4, 2, col.glow);
+      polygon([[22, 33 + bodyY], [36, 32 + bodyY], [41, 41 + bodyY], [37, 57 + bodyY], [24, 59 + bodyY], [19, 48 + bodyY]], col.skin);
+      rect(23, 39 + bodyY, 16, 4, col.dark);
+      rect(22, 47 + bodyY, 17, 4, col.primary);
+      rect(24, 52 + bodyY, 13, 3, col.secondary);
+      // Bow limbs use stepped segments to stay crisp at match scale.
+      polygon([[52, 23], [57, 28], [59, 39], [56, 49], [59, 61], [54, 67], [55, 55], [57, 43], [56, 32]], col.secondary);
+      rect(54, 29, 2, 4, col.glow);
+      rect(54, 57, 2, 4, col.glow);
+      rect(42, 45, 12, 2, col.dark);
+      if (attacking) {
+        rect(43, 44, 14 + attackReach, 2, col.secondary);
+        polygon([[60 + attackReach, 41], [64 + attackReach, 45], [60 + attackReach, 49]], col.glow);
+      }
+    } else if (id === "z3ro") {
+      polygon([[16, 27 + bodyY], [14, 16 + bodyY], [21, 7 + bodyY], [38, 6 + bodyY], [46, 15 + bodyY], [43, 28 + bodyY]], col.dark);
+      rect(21, 16 + bodyY, 22, 8, col.glow);
+      rect(23, 18 + bodyY, 17, 3, col.secondary);
+      rect(25, 25 + bodyY, 14, 4, col.primary);
+      rect(19, 33 + bodyY, 8, 11, col.secondary);
+      rect(23, 36 + bodyY, 4, 5, col.glow);
+      polygon([[44, 40 + bodyY], [58, 34 + bodyY], [61, 37 + bodyY], [49, 45 + bodyY]], col.secondary);
+      rect(50, 36 + bodyY, 11, 2, col.glow);
+      if (attacking || f.meter >= ULT_COST) rect(56 + attackReach, 33 + bodyY, 6, 3, col.glow);
+    } else if (id === "nyx") {
+      polygon([[14, 28 + bodyY], [10, 18 + bodyY], [17, 8 + bodyY], [29, 3 + bodyY], [43, 8 + bodyY], [49, 19 + bodyY], [43, 31 + bodyY]], col.primary);
+      polygon([[21, 16 + bodyY], [36, 14 + bodyY], [43, 22 + bodyY], [38, 29 + bodyY], [22, 27 + bodyY]], col.dark);
+      rect(27, 20 + bodyY, 5, 2, col.glow);
+      rect(36, 20 + bodyY, 5, 2, col.glow);
+      polygon([[47, 17], [50, 10], [53, 17], [57, 20], [53, 23], [50, 32], [47, 23], [43, 20]], col.secondary);
+      rect(48, 25, 3, 35, col.dark);
+      if (attacking || f.meter >= ULT_COST) polygon([[46, 12], [53, 5], [62, 9], [58, 17], [52, 20]], col.glow);
+    } else {
+      // Skull Face: exposed bone, rib cage, dark wrappings, and cold underworld flame.
+      polygon([[17, 27 + bodyY], [15, 18 + bodyY], [20, 8 + bodyY], [34, 5 + bodyY], [43, 11 + bodyY], [44, 24 + bodyY], [38, 31 + bodyY], [23, 30 + bodyY]], col.secondary);
+      polygon([[19, 11 + bodyY], [23, 7 + bodyY], [27, 9 + bodyY], [30, 5 + bodyY], [34, 9 + bodyY], [39, 8 + bodyY], [44, 14 + bodyY], [41, 20 + bodyY], [36, 17 + bodyY], [30, 20 + bodyY], [22, 18 + bodyY]], col.skin);
+      rect(22, 17 + bodyY, 7, 6, col.dark);
+      rect(35, 17 + bodyY, 6, 6, col.dark);
+      rect(24, 18 + bodyY, 3, 2, col.glow);
+      rect(37, 18 + bodyY, 2, 2, col.glow);
+      rect(29, 22 + bodyY, 7, 4, col.dark);
+      rect(27, 26 + bodyY, 13, 3, col.secondary);
+      rect(29, 26 + bodyY, 2, 3, col.dark);
+      rect(34, 26 + bodyY, 2, 3, col.dark);
+      rect(24, 37 + bodyY, 15, 4, col.secondary);
+      rect(25, 43 + bodyY, 13, 3, col.skin);
+      rect(24, 48 + bodyY, 15, 3, col.secondary);
+      rect(26, 53 + bodyY, 12, 3, col.skin);
+      rect(29, 37 + bodyY, 4, 21, col.dark);
+      rect(20, 36 + bodyY, 4, 20, col.skin);
+      rect(39, 37 + bodyY, 4, 20, col.skin);
+      polygon([[19, 12 + bodyY], [19, 4 + bodyY], [23, 9 + bodyY], [25, 0 + bodyY], [29, 8 + bodyY], [32, -3 + bodyY], [35, 8 + bodyY], [41, 2 + bodyY], [40, 11 + bodyY]], col.glow);
+      rect(14, 13 + bodyY, 3, 5, col.glow);
+      rect(42, 9 + bodyY, 3, 5, col.secondary);
+      rect(52 + attackReach, frontHandY - 4, 4, 4, col.glow);
+      rect(55 + attackReach, frontHandY - 8, 3, 4, col.secondary);
+      if (attacking || f.meter >= ULT_COST) {
+        const flicker = Math.round(Math.sin(t * 18) * 2);
+        rect(49 + flicker, 42, 3, 8, col.glow);
+        rect(56 - flicker, 47, 3, 6, col.secondary);
       }
     }
-    return P;
+
+    if (id !== "thorn" && id !== "nyx" && id !== "z3ro") {
+      rect(20, 31 + bodyY, 5, 5, col.secondary);
+      rect(37, 31 + bodyY, 5, 5, col.secondary);
+    }
+    if (f.state === "block" || f.state === "blockstun") {
+      rect(49, 35 + bodyY, 6, 12, col.glow);
+      rect(52, 32 + bodyY, 3, 4, col.secondary);
+    }
+    p.imageSmoothingEnabled = false;
+  }
+
+  private drawGhost(
+    c: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    glow: string,
+    t: number,
+    age: number,
+  ) {
+    const bob = Math.sin(t * 9 + age * 12) * Math.max(1, h * 0.06);
+    const width = Math.max(18, w * 0.72);
+    const height = Math.max(22, h * 0.78);
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    const aura = c.createRadialGradient(x, y + bob, 0, x, y + bob, width * 1.15);
+    aura.addColorStop(0, `${glow}aa`);
+    aura.addColorStop(1, `${glow}00`);
+    c.fillStyle = aura;
+    c.fillRect(x - width * 1.2, y - height, width * 2.4, height * 2.2);
+    c.fillStyle = glow;
+    c.globalAlpha = 0.92;
+    c.beginPath();
+    c.moveTo(x - width * 0.42, y + bob + height * 0.48);
+    c.lineTo(x - width * 0.48, y + bob - height * 0.08);
+    c.lineTo(x - width * 0.32, y + bob - height * 0.36);
+    c.lineTo(x, y + bob - height * 0.48);
+    c.lineTo(x + width * 0.32, y + bob - height * 0.36);
+    c.lineTo(x + width * 0.48, y + bob - height * 0.08);
+    c.lineTo(x + width * 0.42, y + bob + height * 0.48);
+    c.lineTo(x + width * 0.16, y + bob + height * 0.34);
+    c.lineTo(x, y + bob + height * 0.5);
+    c.lineTo(x - width * 0.16, y + bob + height * 0.34);
+    c.closePath();
+    c.fill();
+    c.fillStyle = "#08141d";
+    c.fillRect(x - width * 0.25, y + bob - height * 0.12, Math.max(2, width * 0.13), Math.max(3, height * 0.12));
+    c.fillRect(x + width * 0.1, y + bob - height * 0.12, Math.max(2, width * 0.13), Math.max(3, height * 0.12));
+    c.restore();
   }
 
   // ---------- HUD ----------
