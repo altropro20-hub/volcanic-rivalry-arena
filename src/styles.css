@@ -208,12 +208,68 @@
   .fighter-card {
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
+    gap: 0.55rem;
     padding: 1.4rem;
     border-radius: 0.6rem;
     border: 2px solid transparent;
     background: var(--background);
     text-align: left;
+    min-width: 0;
+  }
+  .fighter-card-content {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-width: 0;
+  }
+  .fighter-card-copy {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+  }
+  .fighter-card-title {
+    color: var(--muted-foreground);
+    font-size: 0.8rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .fighter-card-blurb,
+  .fighter-card-home,
+  .fighter-card-bonus {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+  .fighter-card-blurb {
+    color: var(--muted-foreground);
+    font-size: 0.78rem;
+  }
+  .fighter-card-bonus {
+    font-size: 0.68rem;
+  }
+  .fighter-portrait {
+    display: block;
+    flex: 0 0 auto;
+    border: 1px solid color-mix(in oklab, var(--gold) 38%, transparent);
+    image-rendering: pixelated;
+    background: var(--background);
+  }
+  .fighter-portrait.portrait-small {
+    width: 42px;
+    height: 42px;
+  }
+  .fighter-portrait.portrait-medium {
+    width: 68px;
+    height: 68px;
+  }
+  .fighter-portrait.portrait-large {
+    width: 96px;
+    height: 96px;
   }
   .fighter-card.kito {
     box-shadow: inset 0 -60px 80px -40px var(--storm);
@@ -334,7 +390,8 @@
     line-height: 1.35;
   }
   .compact-menu .fighter-card {
-    min-height: 158px;
+    min-height: 184px;
+    padding: 0.75rem;
   }
   .card-heading {
     display: flex;
@@ -372,6 +429,20 @@
   @media (min-width: 640px) {
     .compact-menu .title-xl {
       font-size: 3.5rem;
+    }
+  }
+  @media (max-width: 480px) {
+    .compact-menu .fighter-card {
+      min-height: 196px;
+      padding: 0.6rem;
+    }
+    .fighter-card-content {
+      align-items: flex-start;
+      gap: 0.55rem;
+    }
+    .fighter-portrait.portrait-medium {
+      width: 54px;
+      height: 54px;
     }
   }
 }

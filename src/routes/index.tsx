@@ -32,13 +32,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Choose from six original fighters, pick your opponent, and battle across four distinct REALM CLASH arenas.",
+          "Choose from seven original fighters, pick your opponent, and battle across four distinct REALM CLASH arenas.",
       },
       { property: "og:title", content: "REALM CLASH — 2.5D Fantasy Fighter" },
       {
         property: "og:description",
         content:
-          "A browser fighting game for desktop and mobile: six unique fighters, four arenas, and best-of-three combat.",
+          "A browser fighting game for desktop and mobile: seven unique fighters, four arenas, and best-of-three combat.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
